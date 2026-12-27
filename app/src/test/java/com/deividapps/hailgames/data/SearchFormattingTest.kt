@@ -1,0 +1,73 @@
+package com.deividapps.hailgames.data
+
+import com.deividapps.hailgames.data.model.CatalogGame
+import com.deividapps.hailgames.data.model.Post
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SearchFormattingTest {
+
+    private fun post(slug: String, title: String, tags: List<String> = emptyList()) = Post(
+        slug = slug, title = title, summary = "", lead = "", date = "2026-12-27",
+        categories = listOf("classicos"), tags = tags, featured = false,
+        videoId = null, coverPath = null, download = null,
+        body = emptyList(), faq = emptyList(), readingTimeMin = 2, sortOrder = 0,
+    )
+
+    private fun game(title: String, method: String) = CatalogGame(
+        title = title, videoTitle = "", videoId = title.hashCode().toString(),
+        views = 0, methodKey = method, methodLabel = method, chipRef = "888+",
+        platformOriginal = "PC", description = "", tags = emptyList(), sortOrder = 0,
+    )
+
+    @Test
+    fun `busca ignora acento e caixa, exige todos os termos`() {
+        val posts = listOf(
+            post("a", "Clássicos do Xbox", listOf("hakuX")),
+            post("b", "Sonic Rush nativo"),
+        )
+        assertEquals(listOf("a"), Search.filterPosts(posts, "classicos xbox").map { it.slug })
+        assertEquals(listOf("a"), Search.filterPosts(posts, "HAKUX").map { it.slug })
+        assertTrue(Search.filterPosts(posts, "classicos sonic").isEmpty())
+        assertEquals(2, Search.filterPosts(posts, "  ").size)
+    }
+
+    @Test
+    fun `filtro de metodo do catalogo`() {
+        val games = listOf(
+            game("Sonic", "port-nativo"),
+            game("Village", "machlator"),
+            game("Outro", "port-nativo"),
+        )
+        assertEquals(2, Search.filterGames(games, methodKey = "port-nativo").size)
+        assertEquals(3, Search.filterGames(games).size)
+        assertEquals(
+            listOf("port-nativo", "machlator"),
+            Search.availableMethods(games),
+        )
+    }
+
+    @Test
+    fun `formatacao de data leitura e views`() {
+        assertEquals("27 de dez. de 2026", Formatting.formatDate("2026-12-27"))
+        assertEquals("", Formatting.formatDate(""))
+        assertEquals("lixo", Formatting.formatDate("lixo"))
+        assertEquals("2 min de leitura", Formatting.readingTime(2))
+        assertEquals("1 min de leitura", Formatting.readingTime(1))
+        assertEquals("", Formatting.readingTime(0))
+        assertEquals("180", Formatting.compactViews(180))
+        assertEquals("4,9 mil", Formatting.compactViews(4_877))
+        assertEquals("1 mil", Formatting.compactViews(1_000))
+        assertEquals("1,2 mi", Formatting.compactViews(1_234_567))
+    }
+
+    @Test
+    fun `rotulos de categoria e metodo`() {
+        assertEquals("Port nativo", Formatting.categoryLabel("port-nativo"))
+        assertEquals("Clássicos", Formatting.categoryLabel("classicos"))
+        assertEquals("3decker-NX", Formatting.categoryLabel("3decker-nx"))
+        assertEquals("Não informado", Formatting.methodLabel("nao-informado"))
+        assertEquals("Coisa nova", Formatting.categoryLabel("coisa-nova"))
+    }
+}

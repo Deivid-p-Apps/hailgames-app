@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Amarelo neon do avatar HG (amostrado do arquivo do dono). -->
+    <color name="ic_launcher_background">#EAFA1E</color>
+</resources>

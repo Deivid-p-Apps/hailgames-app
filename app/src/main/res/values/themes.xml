@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fundo papel do tema claro: sem flash branco/preto na abertura.
+         O Compose assume o tema efetivo (claro/escuro/sistema) em seguida. -->
+    <style name="Theme.Hailgames" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F7F7F5</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

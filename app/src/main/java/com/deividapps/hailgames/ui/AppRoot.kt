@@ -1,0 +1,221 @@
+package com.deividapps.hailgames.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.deividapps.hailgames.R
+import com.deividapps.hailgames.data.ThemeMode
+import com.deividapps.hailgames.data.model.Post
+import com.deividapps.hailgames.ui.seasonal.SeasonalBottomBar
+import com.deividapps.hailgames.ui.seasonal.SeasonalParticles
+import com.deividapps.hailgames.ui.components.ErrorState
+import com.deividapps.hailgames.ui.components.LoadingState
+import com.deividapps.hailgames.ui.screens.CatalogScreen
+import com.deividapps.hailgames.ui.screens.HomeScreen
+import com.deividapps.hailgames.ui.screens.PostDetailScreen
+import com.deividapps.hailgames.ui.screens.SearchScreen
+import com.deividapps.hailgames.ui.screens.SettingsScreen
+
+enum class Tab(val label: String, val icon: ImageVector) {
+    HOME("Início", Icons.Filled.Home),
+    CATALOG("Catálogo", Icons.Filled.SportsEsports),
+    SEARCH("Busca", Icons.Filled.Search),
+    SETTINGS("Configurações", Icons.Filled.Settings),
+}
+
+/**
+ * Navegacao inferior (decisao do dono: SEM drawer neste app).
+ * Artigo aberto e uma camada sobre a aba atual; voltar fecha o artigo,
+ * depois volta para Inicio, so entao sai do app.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppRoot(viewModel: HailViewModel) {
+    val content by viewModel.content.collectAsStateWithLifecycle()
+    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val seasonPreference by viewModel.seasonPreference.collectAsStateWithLifecycle()
+    val effectiveSeason by viewModel.effectiveSeason.collectAsStateWithLifecycle()
+    val darkTheme = when (themeMode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    val message by viewModel.message.collectAsStateWithLifecycle()
+
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    var openSlug by rememberSaveable { mutableStateOf<String?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(message) {
+        message?.let {
+            snackbar.showSnackbar(it)
+            viewModel.consumeMessage()
+        }
+    }
+
+    val ready = content as? ContentState.Ready
+    val openPost: Post? = ready?.posts?.firstOrNull { it.slug == openSlug }
+
+    BackHandler(enabled = openPost != null) { openSlug = null }
+    BackHandler(enabled = openPost == null && tab != Tab.HOME) { tab = Tab.HOME }
+
+    Scaffold(
+        topBar = {
+            if (openPost != null) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            "Artigo",
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { openSlug = null }) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Voltar",
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                    ),
+                )
+            } else {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                painter = painterResource(R.mipmap.ic_launcher),
+                                contentDescription = null,
+                                modifier = Modifier.size(36.dp),
+                            )
+                            Text(
+                                text = "HAIL GAMES",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(start = 10.dp),
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = { viewModel.refresh() },
+                            enabled = !refreshing,
+                        ) {
+                            Icon(
+                                Icons.Filled.Refresh,
+                                contentDescription = "Atualizar conteúdo",
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                    ),
+                )
+            }
+        },
+        bottomBar = {
+            if (openPost == null) {
+                SeasonalBottomBar(season = effectiveSeason, darkTheme = darkTheme) {
+                NavigationBar {
+                    Tab.entries.forEach { item ->
+                        NavigationBarItem(
+                            selected = tab == item,
+                            onClick = { tab = item },
+                            icon = { Icon(item.icon, contentDescription = null) },
+                            label = { Text(item.label) },
+                        )
+                    }
+                }
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        Box(Modifier.padding(padding)) {
+            when {
+                openPost != null -> PostDetailScreen(openPost)
+                content is ContentState.Loading -> LoadingState()
+                content is ContentState.Error -> ErrorState(
+                    message = (content as ContentState.Error).message,
+                    onRetry = { viewModel.refresh() },
+                )
+                ready != null -> when (tab) {
+                    Tab.HOME -> HomeScreen(
+                        posts = ready.posts,
+                        refreshing = refreshing,
+                        onRefresh = { viewModel.refresh() },
+                        onOpenPost = { openSlug = it.slug },
+                    )
+                    Tab.CATALOG -> CatalogScreen(
+                        games = ready.games,
+                        refreshing = refreshing,
+                        onRefresh = { viewModel.refresh() },
+                    )
+                    Tab.SEARCH -> SearchScreen(
+                        posts = ready.posts,
+                        games = ready.games,
+                        onOpenPost = { openSlug = it.slug },
+                    )
+                    Tab.SETTINGS -> SettingsScreen(
+                        themeMode = themeMode,
+                        onThemeMode = { viewModel.setThemeMode(it) },
+                        seasonPreference = seasonPreference,
+                        effectiveSeason = effectiveSeason,
+                        onSeasonPreference = { viewModel.setSeasonPreference(it) },
+                    )
+                }
+            }
+            // Decoracao sazonal sobre o conteudo; toque atravessa
+            // (sem pointerInput) e nunca bloqueia botoes/leitura.
+            effectiveSeason?.let { season ->
+                SeasonalParticles(
+                    season = season,
+                    darkTheme = darkTheme,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
