@@ -45,10 +45,28 @@ jobs:
           set -o pipefail
           ./gradlew :app:testDebugUnitTest --console=plain --stacktrace 2>&1 | tee gradle-test.log
 
+      # Primeira rodada: os goldens ainda nao existem no repo (VM sem
+      # build local viavel), entao o CI GRAVA as screenshots, publica
+      # como artefato para o Critico julgar e para commit dos goldens,
+      # e em seguida VERIFICA (determinismo). Depois que os goldens
+      # entrarem no repo, trocar para verify-only.
+      - name: Screenshot tests (record)
+        run: |
+          set -o pipefail
+          ./gradlew :app:recordRoborazziDebug --console=plain --stacktrace 2>&1 | tee gradle-screenshot.log
+
       - name: Screenshot tests (verify)
         run: |
           set -o pipefail
-          ./gradlew :app:verifyRoborazziDebug --console=plain --stacktrace 2>&1 | tee gradle-screenshot.log
+          ./gradlew :app:verifyRoborazziDebug --console=plain --stacktrace 2>&1 | tee -a gradle-screenshot.log
+
+      - name: Publicar screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hailgames-screenshots
+          path: app/src/test/snapshots/
+          if-no-files-found: ignore
 
       - name: Android Lint
         run: |

@@ -116,18 +116,37 @@ private val DarkScheme = darkColorScheme(
 /** Verde do site (WhatsApp/sucesso) exposto p/ uso pontual com texto. */
 val HailGreen: Color = SiteGreen
 
+// TextStyle nao tem construtor posicional (fontSize, lineHeight, peso):
+// o primario recebe spanStyle/paragraphStyle/platformStyle e os campos
+// de texto entram nomeados (fontSize/lineHeight/fontWeight).
 private val HailTypography = Typography(
-    headlineMedium = TextStyle(28.sp, 36.sp, FontWeight.SemiBold),
-    headlineSmall = TextStyle(24.sp, 32.sp, FontWeight.SemiBold),
-    titleLarge = TextStyle(22.sp, 28.sp, FontWeight.SemiBold),
-    titleMedium = TextStyle(16.sp, 24.sp, FontWeight.SemiBold),
-    titleSmall = TextStyle(14.sp, 20.sp, FontWeight.SemiBold),
-    bodyLarge = TextStyle(16.sp, 24.sp),
-    bodyMedium = TextStyle(14.sp, 20.sp),
-    bodySmall = TextStyle(12.sp, 16.sp),
-    labelLarge = TextStyle(14.sp, 20.sp, FontWeight.Medium),
-    labelMedium = TextStyle(12.sp, 16.sp, FontWeight.Medium),
-    labelSmall = TextStyle(11.sp, 16.sp, FontWeight.Medium),
+    headlineMedium = TextStyle(
+        fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold,
+    ),
+    headlineSmall = TextStyle(
+        fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold,
+    ),
+    titleLarge = TextStyle(
+        fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold,
+    ),
+    titleMedium = TextStyle(
+        fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold,
+    ),
+    titleSmall = TextStyle(
+        fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
+    ),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
+    labelLarge = TextStyle(
+        fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium,
+    ),
+    labelMedium = TextStyle(
+        fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium,
+    ),
+    labelSmall = TextStyle(
+        fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium,
+    ),
 )
 
 // Raios contidos: o site e "ficha de banca" (quase quadrado); o app

@@ -51,11 +51,6 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
-                // Goldens do Roborazzi versionados junto dos testes.
-                it.systemProperty(
-                    "roborazzi.output.dir",
-                    layout.projectDirectory.dir("src/test/snapshots").asFile.absolutePath,
-                )
                 it.maxHeapSize = "1536m"
             }
         }
@@ -70,6 +65,14 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+}
+
+// Goldens versionados junto dos testes. O diretorio e configurado pelo
+// DSL do plugin (outputDir); systemProperty manual "roborazzi.output.dir"
+// nao e a via documentada e o plugin pode sobrescreve-lo nas tarefas
+// record/verify, mandando os goldens p/ build/outputs/roborazzi.
+roborazzi {
+    outputDir.set(file("src/test/snapshots"))
 }
 
 kotlin {
@@ -87,6 +90,9 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.foundation)
+    // withInfiniteAnimationFrameMillis (camada sazonal) vive em
+    // animation-core; dependencia direta, nao so transitiva.
+    implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.room.runtime)
