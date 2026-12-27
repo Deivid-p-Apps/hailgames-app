@@ -90,10 +90,12 @@ class ScreenshotTest {
         openSlug: String? = null,
         searchQuery: String = "",
         settingsSeasonPage: Boolean = false,
+        settingsAppearancePage: Boolean = false,
         catalogExpandedId: String? = null,
+        content: ContentState = ContentState.Ready(seed.posts, seed.games),
     ) {
         AppRootContent(
-            content = ContentState.Ready(seed.posts, seed.games),
+            content = content,
             refreshing = false,
             themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT,
             darkTheme = dark,
@@ -109,6 +111,7 @@ class ScreenshotTest {
             initialOpenSlug = openSlug,
             initialSearchQuery = searchQuery,
             settingsStartOnSeasonPage = settingsSeasonPage,
+            settingsStartOnAppearancePage = settingsAppearancePage,
             catalogInitialExpandedId = catalogExpandedId,
             staticParticlesTime = 3.7f,
         )
@@ -214,6 +217,50 @@ class ScreenshotTest {
                     .padding(top = 8.dp),
             )
         }
+    }
+
+
+    // ---- Configuracoes raiz/aparencia + estados (redesign 1.1.0) ----
+
+    @Test
+    fun configuracoesClaro() = capture(ThemeMode.LIGHT) {
+        AppShot(dark = false, season = Season.SUMMER, tab = Tab.SETTINGS)
+    }
+
+    @Test
+    fun configuracoesEscuro() = capture(ThemeMode.DARK) {
+        AppShot(dark = true, season = null, tab = Tab.SETTINGS)
+    }
+
+    @Test
+    fun aparenciaClaro() = capture(ThemeMode.LIGHT) {
+        AppShot(
+            dark = false, season = null, tab = Tab.SETTINGS,
+            settingsAppearancePage = true,
+        )
+    }
+
+    @Test
+    fun buscaVaziaClaro() = capture(ThemeMode.LIGHT) {
+        AppShot(dark = false, season = null, tab = Tab.SEARCH)
+    }
+
+    @Test
+    fun carregandoClaro() = capture(ThemeMode.LIGHT) {
+        AppShot(
+            dark = false, season = null,
+            content = ContentState.Loading,
+        )
+    }
+
+    @Test
+    fun erroClaro() = capture(ThemeMode.LIGHT) {
+        AppShot(
+            dark = false, season = null,
+            content = ContentState.Error(
+                "Sem conexão e sem cache ainda. Verifique a rede e tente de novo."
+            ),
+        )
     }
 
     // ---- 4 estacoes sobre a barra real (claro/escuro) ----

@@ -21,13 +21,16 @@ import com.deividapps.hailgames.data.ThemeMode
  * o dono rejeitou redesign escuro/neon forcado no site, entao o app
  * nao forca isso: escuro e opcao (sistema/claro/escuro), nao padrao
  * imposto. A marca do canal (amarelo neon + preto do avatar HG) entra
- * como acento: icone, avatar no topo e botao Baixar (amarelo/preto).
+ * como acento com intencao: avatar, selo DESTAQUE, botao Baixar e o
+ * indicador da barra inferior -- nunca como fundo forcado.
  *
  * Contraste calculado (WCAG): vermelho do site sobre papel = 4,28:1
  * (reprova AA p/ texto), por isso primary claro e #B3271A (6,08:1;
  * branco sobre ele 6,52:1). Tinta sobre papel 17,2:1, muted 6,7:1,
  * tinta sobre amarelo 11,3:1. No escuro: papel sobre tinta 17,2:1,
  * muted #B7B0A2 sobre tinta 8,6:1, amarelo sobre tinta 11,3:1.
+ * Todos os papeis M3 definidos nos dois esquemas (playbook 02): nada
+ * de roxo baseline vazando em chip/sheet/badge.
  */
 private val Paper = Color(0xFFF7F7F5)
 private val Ink = Color(0xFF171310)
@@ -35,24 +38,26 @@ private val SiteRed = Color(0xFFD93A22)
 private val SiteYellow = Color(0xFFF5C518)
 private val SiteGreen = Color(0xFF17685A)
 
-private val LightScheme = lightColorScheme(
+// internal (nao private) p/ a previa de Aparencia desenhar os dois
+// esquemas lado a lado sem duplicar valores de cor na tela.
+internal val LightScheme = lightColorScheme(
     primary = Color(0xFFB3271A),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFF7DCD6),
     onPrimaryContainer = Color(0xFF5F130B),
     secondary = Ink,
     onSecondary = Paper,
-    secondaryContainer = Color(0xFFE7E2D8),
+    secondaryContainer = Color(0xFFE9E3D6),
     onSecondaryContainer = Ink,
     tertiary = SiteYellow,
     onTertiary = Ink,
     tertiaryContainer = Color(0xFFFBE9A8),
     onTertiaryContainer = Ink,
-    background = Paper,
+    background = Color(0xFFF6F4EF),
     onBackground = Ink,
     surface = Color.White,
     onSurface = Ink,
-    surfaceVariant = Color(0xFFECECE6),
+    surfaceVariant = Color(0xFFECE8DD),
     onSurfaceVariant = Color(0xFF5C574E),
     surfaceTint = SiteRed,
     error = Color(0xFFBA1A1A),
@@ -60,21 +65,21 @@ private val LightScheme = lightColorScheme(
     errorContainer = Color(0xFFFFDAD4),
     onErrorContainer = Color(0xFF410002),
     outline = Color(0xFF8A8378),
-    outlineVariant = Color(0xFFD8D2C6),
+    outlineVariant = Color(0xFFDDD7CA),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFCFCFA),
-    surfaceContainer = Paper,
-    surfaceContainerHigh = Color(0xFFEFEEE8),
-    surfaceContainerHighest = Color(0xFFE7E5DC),
+    surfaceContainerLow = Color(0xFFFCFBF7),
+    surfaceContainer = Color(0xFFF3F0E8),
+    surfaceContainerHigh = Color(0xFFECE8DD),
+    surfaceContainerHighest = Color(0xFFE4DFD2),
     inverseSurface = Ink,
     inverseOnSurface = Paper,
     inversePrimary = Color(0xFFFF8A70),
     scrim = Color.Black,
-    surfaceDim = Color(0xFFE4E2D9),
+    surfaceDim = Color(0xFFE4E0D4),
     surfaceBright = Color.White,
 )
 
-private val DarkScheme = darkColorScheme(
+internal val DarkScheme = darkColorScheme(
     primary = Color(0xFFFF8A70),
     onPrimary = Color(0xFF3D0E05),
     primaryContainer = Color(0xFF6E1D12),
@@ -87,7 +92,7 @@ private val DarkScheme = darkColorScheme(
     onTertiary = Ink,
     tertiaryContainer = Color(0xFF574A08),
     onTertiaryContainer = Color(0xFFFBE9A8),
-    background = Ink,
+    background = Color(0xFF161210),
     onBackground = Paper,
     surface = Color(0xFF211B16),
     onSurface = Paper,
@@ -109,54 +114,64 @@ private val DarkScheme = darkColorScheme(
     inverseOnSurface = Ink,
     inversePrimary = Color(0xFFB3271A),
     scrim = Color.Black,
-    surfaceDim = Ink,
+    surfaceDim = Color(0xFF161210),
     surfaceBright = Color(0xFF3A332C),
 )
 
 /** Verde do site (WhatsApp/sucesso) exposto p/ uso pontual com texto. */
 val HailGreen: Color = SiteGreen
 
-// TextStyle nao tem construtor posicional (fontSize, lineHeight, peso):
-// o primario recebe spanStyle/paragraphStyle/platformStyle e os campos
-// de texto entram nomeados (fontSize/lineHeight/fontWeight).
+// Escala unica do playbook 02, com presenca: titulos SemiBold/Bold com
+// tracking levemente fechado, eyebrow (labelSmall) com tracking aberto
+// p/ metadado em caixa alta, corpo do artigo com respiro (26dp).
+// TextStyle nao tem construtor posicional: campos entram nomeados.
 private val HailTypography = Typography(
+    headlineLarge = TextStyle(
+        fontSize = 32.sp, lineHeight = 38.sp,
+        fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp,
+    ),
     headlineMedium = TextStyle(
-        fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold,
+        fontSize = 28.sp, lineHeight = 34.sp,
+        fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp,
     ),
     headlineSmall = TextStyle(
-        fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold,
+        fontSize = 24.sp, lineHeight = 30.sp,
+        fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp,
     ),
     titleLarge = TextStyle(
-        fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp, lineHeight = 28.sp,
+        fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp,
     ),
     titleMedium = TextStyle(
-        fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold,
+        fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold,
     ),
     titleSmall = TextStyle(
         fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
     ),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 26.sp),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
     bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
     labelLarge = TextStyle(
-        fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium,
+        fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
     ),
     labelMedium = TextStyle(
         fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium,
     ),
     labelSmall = TextStyle(
-        fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium,
+        fontSize = 11.sp, lineHeight = 16.sp,
+        fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
     ),
 )
 
-// Raios contidos: o site e "ficha de banca" (quase quadrado); o app
-// usa M3 sem virar bolha -- 4/8/12/16/20.
+// Raios do playbook 02 (8/12/16/20/28): cartao 16, capa/sheet 20,
+// pill de busca 28. A rodada "ficha de banca" quase quadrada (4/8/12)
+// foi reprovada pelo dono no aparelho ("ainda esta feio").
 private val HailShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(20.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @Composable

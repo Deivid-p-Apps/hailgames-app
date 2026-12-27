@@ -1,8 +1,13 @@
 package com.deividapps.hailgames.ui.screens
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,22 +21,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,9 +47,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.rotate
 import com.deividapps.hailgames.data.Formatting
 import com.deividapps.hailgames.data.model.BodyBlock
 import com.deividapps.hailgames.data.model.Post
@@ -54,9 +63,11 @@ import com.deividapps.hailgames.ui.shareText
 
 /**
  * Artigo renderizado nativamente (blocos h2/p/ul/ol/links do site).
- * Baixar abre o link OFICIAL direto (decisao registrada no relatorio):
- * sem intermediario monetizado no app, o usuario ve exatamente para
- * onde vai; a monetizacao continua no site.
+ * Hierarquia de revista: capa grande, eyebrow de categoria, titulo
+ * headline, lead, acoes (Baixar amarelo/preto da marca e a primaria;
+ * Assistir tonal; Compartilhar icone) e corpo com respiro.
+ * Baixar abre o link OFICIAL direto: sem intermediario monetizado no
+ * app, o usuario ve exatamente para onde vai.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -67,8 +78,10 @@ fun PostDetailScreen(
     val context = LocalContext.current
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(
+            start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "capa") {
             CoverImage(
@@ -80,30 +93,32 @@ fun PostDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f),
+                clipShape = MaterialTheme.shapes.large,
             )
         }
         item(key = "cabecalho") {
-            Column {
+            Column(Modifier.padding(top = 4.dp)) {
                 MetaLine(post)
                 Text(
                     text = post.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
                 if (post.lead.isNotBlank()) {
                     Text(
                         text = post.lead,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = 10.dp),
                     )
                 }
             }
         }
         item(key = "acoes") {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 2.dp),
             ) {
                 post.download?.let { download ->
                     Button(
@@ -112,22 +127,34 @@ fun PostDetailScreen(
                             containerColor = MaterialTheme.colorScheme.tertiary,
                             contentColor = MaterialTheme.colorScheme.onTertiary,
                         ),
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 52.dp),
                     ) {
                         Icon(Icons.Filled.Download, contentDescription = null)
-                        Text(download.label, modifier = Modifier.padding(start = 8.dp))
+                        Text(
+                            download.label,
+                            modifier = Modifier.padding(start = 8.dp),
+                            maxLines = 1,
+                        )
                     }
                 }
                 post.videoUrl?.let { videoUrl ->
-                    Button(
+                    FilledTonalButton(
                         onClick = { openUrl(context, videoUrl) },
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 52.dp),
                     ) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Text("Assistir no YouTube", modifier = Modifier.padding(start = 8.dp))
+                        Text(
+                            "Assistir",
+                            modifier = Modifier.padding(start = 6.dp),
+                            maxLines = 1,
+                        )
                     }
                 }
-                OutlinedButton(
+                OutlinedIconButton(
                     onClick = {
                         shareText(
                             context,
@@ -135,45 +162,70 @@ fun PostDetailScreen(
                             "${post.title}\n${post.siteUrl}",
                         )
                     },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier.size(52.dp),
                 ) {
-                    Icon(Icons.Filled.Share, contentDescription = null)
-                    Text("Compartilhar", modifier = Modifier.padding(start = 8.dp))
+                    Icon(
+                        Icons.Filled.Share,
+                        contentDescription = "Compartilhar artigo",
+                    )
                 }
             }
         }
         post.download?.let { download ->
             item(key = "download-info") {
                 Card(
-                    shape = MaterialTheme.shapes.medium,
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(Modifier.padding(16.dp)) {
-                        download.version?.let {
-                            Text(it, style = MaterialTheme.typography.titleSmall)
-                        }
-                        download.note?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(top = 4.dp),
+                    Row(Modifier.padding(16.dp)) {
+                        Box(
+                            Modifier
+                                .size(40.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.tertiary,
+                                    CircleShape,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Filled.Download,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onTertiary,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
-                        if (download.sourceUrl != null) {
-                            Text(
-                                text = download.sourceLabel ?: "Fonte oficial",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .clickable(role = Role.Button) {
-                                        openUrl(context, download.sourceUrl)
-                                    }
-                                    .padding(top = 8.dp),
-                            )
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .padding(start = 12.dp),
+                        ) {
+                            download.version?.let {
+                                Text(it, style = MaterialTheme.typography.titleSmall)
+                            }
+                            download.note?.let {
+                                Text(
+                                    it,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(top = 3.dp),
+                                )
+                            }
+                            if (download.sourceUrl != null) {
+                                Text(
+                                    text = download.sourceLabel ?: "Fonte oficial",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .clickable(role = Role.Button) {
+                                            openUrl(context, download.sourceUrl)
+                                        }
+                                        .padding(top = 10.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -184,7 +236,10 @@ fun PostDetailScreen(
         }
         if (post.faq.isNotEmpty()) {
             item(key = "faq-header") {
-                SectionHeader("Perguntas frequentes", modifier = Modifier.padding(top = 8.dp))
+                SectionHeader(
+                    "Perguntas frequentes",
+                    modifier = Modifier.padding(top = 14.dp),
+                )
             }
             itemsIndexed(post.faq, key = { index, _ -> "faq-$index" }) { _, faq ->
                 FaqRow(question = faq.question, answer = faq.answer)
@@ -193,12 +248,33 @@ fun PostDetailScreen(
         if (post.tags.isNotEmpty()) {
             item(key = "tags") {
                 Column {
-                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(vertical = 10.dp),
+                    )
+                    Text(
+                        text = "TAGS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(bottom = 10.dp),
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         post.tags.forEach { tag ->
                             AssistChip(
                                 onClick = { },
                                 label = { Text(tag) },
+                                shape = MaterialTheme.shapes.extraLarge,
+                                colors = AssistChipDefaults.assistChipColors(
+                                    containerColor =
+                                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                                ),
+                                border = AssistChipDefaults.assistChipBorder(
+                                    enabled = true,
+                                    borderColor = Color.Transparent,
+                                ),
                                 modifier = Modifier.heightIn(min = 48.dp),
                             )
                         }
@@ -214,61 +290,115 @@ private fun BodyBlockView(block: BodyBlock, onOpenUrl: (String) -> Unit) {
     when (block) {
         is BodyBlock.Heading -> SectionHeader(
             block.text,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = 16.dp),
         )
         is BodyBlock.Paragraph -> Text(
             text = block.text,
             style = MaterialTheme.typography.bodyLarge,
         )
-        is BodyBlock.BulletList -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        is BodyBlock.BulletList -> Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             block.items.forEach { item ->
                 Row {
-                    Text("•  ", style = MaterialTheme.typography.bodyLarge)
-                    Text(item, style = MaterialTheme.typography.bodyLarge)
+                    Box(
+                        Modifier
+                            .padding(top = 10.dp)
+                            .size(7.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primary,
+                                CircleShape,
+                            )
+                    )
+                    Text(
+                        item,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
                 }
             }
         }
-        is BodyBlock.NumberedList -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        is BodyBlock.NumberedList -> Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             block.items.forEachIndexed { index, item ->
-                Row {
-                    Text("${index + 1}.  ", style = MaterialTheme.typography.bodyLarge)
-                    Text(item, style = MaterialTheme.typography.bodyLarge)
+                Row(verticalAlignment = Alignment.Top) {
+                    Box(
+                        Modifier
+                            .size(26.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primaryContainer,
+                                CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "${index + 1}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                    Text(
+                        item,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(start = 12.dp, top = 1.dp),
+                    )
                 }
             }
         }
-        is BodyBlock.LinkList -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is BodyBlock.LinkList -> Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             block.items.forEach { link ->
                 Card(
                     onClick = { onOpenUrl(link.url) },
-                    shape = MaterialTheme.shapes.medium,
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant,
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         Modifier
-                            .heightIn(min = 56.dp)
+                            .heightIn(min = 60.dp)
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.weight(1f)) {
+                        Box(
+                            Modifier
+                                .size(38.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    MaterialTheme.shapes.small,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Filled.OpenInNew,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .padding(start = 12.dp),
+                        ) {
                             Text(link.label, style = MaterialTheme.typography.titleSmall)
                             link.desc?.let {
                                 Text(
                                     it,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 2.dp),
                                 )
                             }
                         }
-                        Icon(
-                            Icons.Filled.OpenInNew,
-                            contentDescription = "Abrir link externo",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
                     }
                 }
             }
@@ -279,18 +409,27 @@ private fun BodyBlockView(block: BodyBlock, onOpenUrl: (String) -> Unit) {
 @Composable
 private fun FaqRow(question: String, answer: String) {
     var expanded by rememberSaveable(question) { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(220),
+        label = "faq-chevron",
+    )
     Card(
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        onClick = { expanded = !expanded },
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(animationSpec = tween(260)),
     ) {
         Column {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .heightIn(min = 58.dp)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -300,10 +439,13 @@ private fun FaqRow(question: String, answer: String) {
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    imageVector = if (expanded) Icons.Filled.ExpandLess
-                    else Icons.Filled.ExpandMore,
+                    imageVector = Icons.Filled.ExpandMore,
                     contentDescription = if (expanded) "Recolher resposta"
                     else "Expandir resposta",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .rotate(chevronRotation),
                 )
             }
             if (expanded) {
@@ -311,7 +453,9 @@ private fun FaqRow(question: String, answer: String) {
                     answer,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    modifier = Modifier.padding(
+                        start = 16.dp, end = 16.dp, bottom = 16.dp,
+                    ),
                 )
             }
         }
