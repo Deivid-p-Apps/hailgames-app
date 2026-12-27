@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -50,6 +51,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.rotate
 import com.deividapps.hailgames.data.Formatting
@@ -121,6 +125,11 @@ fun PostDetailScreen(
                 modifier = Modifier.padding(top = 2.dp),
             ) {
                 post.download?.let { download ->
+                    // Rotulo FIXO curto: o label do seed e longo
+                    // ("Baixar o 3decker-NX (releases oficiais)") e
+                    // truncava p/ "Baixar o" ao lado de Assistir. O
+                    // texto completo mora no card de download abaixo
+                    // e na descricao de acessibilidade do botao.
                     Button(
                         onClick = { openUrl(context, download.url) },
                         colors = ButtonDefaults.buttonColors(
@@ -129,11 +138,12 @@ fun PostDetailScreen(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 52.dp),
+                            .heightIn(min = 52.dp)
+                            .semantics { contentDescription = download.label },
                     ) {
                         Icon(Icons.Filled.Download, contentDescription = null)
                         Text(
-                            download.label,
+                            "Baixar",
                             modifier = Modifier.padding(start = 8.dp),
                             maxLines = 1,
                         )
@@ -203,6 +213,10 @@ fun PostDetailScreen(
                                 .weight(1f)
                                 .padding(start = 12.dp),
                         ) {
+                            Text(
+                                download.label,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
                             download.version?.let {
                                 Text(it, style = MaterialTheme.typography.titleSmall)
                             }
@@ -265,7 +279,13 @@ fun PostDetailScreen(
                         post.tags.forEach { tag ->
                             AssistChip(
                                 onClick = { },
-                                label = { Text(tag) },
+                                label = {
+                                    Text(
+                                        tag,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                                 shape = MaterialTheme.shapes.extraLarge,
                                 colors = AssistChipDefaults.assistChipColors(
                                     containerColor =
@@ -275,7 +295,9 @@ fun PostDetailScreen(
                                     enabled = true,
                                     borderColor = Color.Transparent,
                                 ),
-                                modifier = Modifier.heightIn(min = 48.dp),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .widthIn(max = 300.dp),
                             )
                         }
                     }
@@ -462,10 +484,20 @@ private fun FaqRow(question: String, answer: String) {
     }
 }
 
-/** Links relativos do site (ex.: ../index.html#catalogo) viram absolutos. */
-private fun resolveUrl(url: String): String = when {
-    url.startsWith("http://") || url.startsWith("https://") -> url
-    url.startsWith("../") -> "https://hailgames.pages.dev/" + url.removePrefix("../")
-    url.startsWith("/") -> "https://hailgames.pages.dev$url"
-    else -> "https://hailgames.pages.dev/$url"
+/**
+ * Links do corpo do artigo: relativos do site viram absolutos e
+ * http:// e normalizado p/ https:// (o app so abre https; sem isso
+ * o link do markdown caia no bloqueio de openUrl).
+ */
+internal fun resolveUrl(url: String): String {
+    val trimmed = url.trim()
+    return when {
+        trimmed.startsWith("https://", ignoreCase = true) -> trimmed
+        trimmed.startsWith("http://", ignoreCase = true) ->
+            "https://" + trimmed.substring("http://".length)
+        trimmed.startsWith("../") ->
+            "https://hailgames.pages.dev/" + trimmed.removePrefix("../")
+        trimmed.startsWith("/") -> "https://hailgames.pages.dev$trimmed"
+        else -> "https://hailgames.pages.dev/$trimmed"
+    }
 }

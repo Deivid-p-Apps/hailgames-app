@@ -90,4 +90,60 @@ class SearchFormattingTest {
         assertTrue(Formatting.isInformed("Snapdragon 888+"))
         assertTrue(Formatting.isInformed("Port nativo — Rescreened"))
     }
+
+    @Test
+    fun `texto do catalogo sem linguagem de bastidor`() {
+        // Casos reais do seed: procedencia sai, fato e incerteza ficam.
+        assertEquals(
+            "Gameplay do clássico do Homem-Aranha no celular. " +
+                "Método e aparelho não foram detalhados no vídeo.",
+            Formatting.userFacingText(
+                "Maior hit verificado na extração: gameplay do clássico do " +
+                    "Homem-Aranha no celular. A descrição usa a hashtag " +
+                    "#PortAndroid, mas não detalha método nem aparelho."
+            ),
+        )
+        assertEquals(
+            "Port nativo — Sonic Rush Rescreened",
+            Formatting.userFacingText("Port nativo — Sonic Rush Rescreened (na descrição)"),
+        )
+        assertEquals(
+            "hakuX — Xbox Clássico",
+            Formatting.userFacingText("hakuX (no título) — Xbox Clássico (na descrição)"),
+        )
+        assertEquals(
+            "Projeto Rescreened junta as duas telas do DS em tela única " +
+                "widescreen, sem emulador. Exige cópia própria do jogo, " +
+                "Android 10+ e ARM64.",
+            Formatting.userFacingText(
+                "Projeto Rescreened junta as duas telas do DS em tela única " +
+                    "widescreen, sem emulador. Descrição informa: exige cópia " +
+                    "própria do jogo, Android 10+ e ARM64."
+            ),
+        )
+        assertEquals(
+            "Teste no Moto Edge 30 Fusion com Snapdragon 888+ via Machlator LD.",
+            Formatting.userFacingText(
+                "Teste no Moto Edge 30 Fusion com Snapdragon 888+ via " +
+                    "Machlator LD, conforme título e descrição do vídeo."
+            ),
+        )
+        assertEquals(
+            "“PORT ANDROID” no Snapdragon 888+. Método detalhado, ajustes " +
+                "e limitações não foram informados.",
+            Formatting.userFacingText(
+                "O título anuncia “PORT ANDROID” no Snapdragon 888+. " +
+                    "A descrição do vídeo está vazia: método detalhado, " +
+                    "ajustes e limitações não foram informados."
+            ),
+        )
+        // Texto ja limpo atravessa intacto; vazio continua vazio.
+        assertEquals(
+            "Gameplay no Android com capítulos (início, gameplay, tutorial).",
+            Formatting.userFacingText(
+                "Gameplay no Android com capítulos (início, gameplay, tutorial)."
+            ),
+        )
+        assertEquals("", Formatting.userFacingText(""))
+    }
 }

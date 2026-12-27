@@ -90,7 +90,7 @@ fun SearchScreen(
                     Suggestions.forEach { suggestion ->
                         AssistChip(
                             onClick = { query = suggestion },
-                            label = { Text(suggestion) },
+                            label = { Text(suggestion, maxLines = 1) },
                             shape = MaterialTheme.shapes.extraLarge,
                             colors = AssistChipDefaults.assistChipColors(
                                 containerColor =

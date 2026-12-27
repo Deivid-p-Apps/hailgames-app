@@ -52,7 +52,7 @@ fun HomeScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp,
+                    start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
@@ -70,7 +70,6 @@ fun HomeScreen(
                         PostCard(
                             post,
                             onClick = { onOpenPost(post) },
-                            featured = true,
                             hero = index == 0,
                             modifier = Modifier.animateItem(),
                         )

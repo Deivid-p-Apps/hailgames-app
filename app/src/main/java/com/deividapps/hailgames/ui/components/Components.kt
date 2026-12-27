@@ -5,9 +5,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -27,7 +28,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -57,14 +57,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import com.deividapps.hailgames.R
 import com.deividapps.hailgames.data.Formatting
 import com.deividapps.hailgames.data.model.CatalogGame
 import com.deividapps.hailgames.data.model.Post
@@ -138,7 +142,13 @@ fun CoverImage(
     }
 }
 
-/** Placeholder da marca: preto/amarelo do canal, sem fingir capa. */
+/**
+ * Placeholder da marca: avatar HG real com presenca sobre fundo escuro
+ * quente com brilho amarelo/vermelho -- parece capa do canal, nao erro
+ * de carregamento (retangulo marrom com selo minusculo, rodada 2).
+ * O avatar e o PNG rasterizado de drawable-nodpi (mesmo da top bar;
+ * nunca o ic_launcher adaptativo, que quebra painterResource).
+ */
 @Composable
 private fun BrandCoverPlaceholder(label: String, loading: Boolean) {
     Box(
@@ -147,8 +157,9 @@ private fun BrandCoverPlaceholder(label: String, loading: Boolean) {
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFF211B16),
-                        Color(0xFF3A2E12),
+                        Color(0xFF17120E),
+                        Color(0xFF2E1B10),
+                        Color(0xFF17120E),
                     ),
                     start = Offset.Zero,
                     end = Offset.Infinite,
@@ -156,32 +167,55 @@ private fun BrandCoverPlaceholder(label: String, loading: Boolean) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier
-                    .size(52.dp)
-                    .background(MaterialTheme.colorScheme.tertiary, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.SportsEsports,
+        // Brilho radial atras do avatar (luz da marca, nao textura).
+        Box(
+            Modifier
+                .size(190.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.34f),
+                            Color.Transparent,
+                        ),
+                    ),
+                    CircleShape,
+                )
+        )
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val compact = maxHeight < 140.dp
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    painter = painterResource(R.drawable.hg_avatar),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiary,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier
+                        .size(if (compact) 42.dp else 76.dp)
+                        .clip(CircleShape)
+                        .border(
+                            width = 2.dp,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            shape = CircleShape,
+                        ),
+                )
+                Text(
+                    text = if (loading) "CARREGANDO CAPA…" else label.uppercase(),
+                    style = if (compact) MaterialTheme.typography.labelMedium
+                    else MaterialTheme.typography.labelLarge,
+                    color = Color(0xFFF7F7F5),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(
+                        top = if (compact) 7.dp else 12.dp, start = 12.dp, end = 12.dp,
+                    ),
+                )
+                if (!compact) Text(
+                    text = "HAIL GAMES",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        letterSpacing = 2.4.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.padding(top = 3.dp),
                 )
             }
-            Text(
-                text = if (loading) "CARREGANDO CAPA…" else label.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFFF7F7F5),
-                modifier = Modifier.padding(top = 10.dp),
-            )
-            Text(
-                text = "HAIL GAMES",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.padding(top = 2.dp),
-            )
         }
     }
 }
@@ -251,6 +285,8 @@ fun MetaLine(post: Post, modifier: Modifier = Modifier) {
                 text = Formatting.categoryLabel(category).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         val rest = buildList {
@@ -259,11 +295,16 @@ fun MetaLine(post: Post, modifier: Modifier = Modifier) {
                 .takeIf { it.isNotEmpty() }?.let { add(it) }
         }
         if (rest.isNotEmpty()) {
+            // Rotulo vindo de dados nunca empurra/trunca feio: 1 linha
+            // com reticencias dentro do espaco que sobra.
             Text(
                 text = (if (post.categories.isNotEmpty()) "  ·  " else "") +
                     rest.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
         }
     }
@@ -283,17 +324,20 @@ private fun CoverBadge(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Cartao de artigo. [hero] = primeiro destaque da Home: capa grande
- * com veu inferior e titulo sobre a imagem (tela inicial do canal).
- * Normal: capa 16:9 sangrando no topo do cartao, metadado elegante,
- * titulo com presenca e resumo de 2 linhas.
+ * Cartao de artigo. [hero] = primeiro destaque da Home COM capa: capa
+ * grande com veu forte na base, titulo com sombra e meta em pilula
+ * escura -- a thumbnail ja tem texto proprio ("INCRIVEL!" etc.), entao
+ * o titulo do app precisa de fundo proprio p/ nao brigar com ela.
+ * O selo DESTAQUE existe SO no hero (em todo card vira ruido).
+ * Artigo sem capa (guias) vira card compacto horizontal com o
+ * placeholder da marca em miniatura: nada de bloco vazio gigante
+ * dominando a dobra da Home. Normal: capa 16:9 sangrando no topo.
  */
 @Composable
 fun PostCard(
     post: Post,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    featured: Boolean = false,
     hero: Boolean = false,
 ) {
     Card(
@@ -306,8 +350,10 @@ fun PostCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        if (hero) {
-            Box {
+        when {
+            hero && post.coverUrl != null -> HeroPostCard(post)
+            post.coverUrl == null -> CompactPostCard(post)
+            else -> Column {
                 CoverImage(
                     url = post.coverUrl,
                     fallbackUrl = post.coverFallbackUrl,
@@ -316,102 +362,156 @@ fun PostCard(
                         ?.let { Formatting.categoryLabel(it) } ?: "Hail Games",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(16f / 10f),
+                        .aspectRatio(16f / 9f),
                 )
-                // Veu p/ o titulo respirar sobre qualquer capa.
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 10f)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color.Black.copy(alpha = 0.25f),
-                                    Color.Black.copy(alpha = 0.82f),
-                                ),
-                            )
-                        )
+                PostCardText(post)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroPostCard(post: Post) {
+    Box {
+        CoverImage(
+            url = post.coverUrl,
+            fallbackUrl = post.coverFallbackUrl,
+            contentDescription = "Capa de ${post.title}",
+            fallbackLabel = post.categories.firstOrNull()
+                ?.let { Formatting.categoryLabel(it) } ?: "Hail Games",
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f),
+        )
+        // Veu forte na base: o texto da thumbnail some sob o titulo.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to Color.Transparent,
+                            0.42f to Color.Black.copy(alpha = 0.38f),
+                            0.72f to Color.Black.copy(alpha = 0.80f),
+                            1f to Color.Black.copy(alpha = 0.94f),
+                        ),
+                    )
                 )
-                CoverBadge(
-                    "★ DESTAQUE",
+        )
+        CoverBadge(
+            "★ DESTAQUE",
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(14.dp),
+        )
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(18.dp),
+        ) {
+            Text(
+                text = post.title,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    shadow = Shadow(
+                        color = Color.Black.copy(alpha = 0.65f),
+                        offset = Offset(0f, 2f),
+                        blurRadius = 8f,
+                    ),
+                ),
+                color = Color.White,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val meta = buildList {
+                post.categories.firstOrNull()
+                    ?.let { add(Formatting.categoryLabel(it)) }
+                Formatting.formatDate(post.date)
+                    .takeIf { it.isNotEmpty() }?.let { add(it) }
+                Formatting.readingTime(post.readingTimeMin)
+                    .takeIf { it.isNotEmpty() }?.let { add(it) }
+            }
+            if (meta.isNotEmpty()) {
+                // Meta em pilula escura propria: contraste garantido
+                // sobre qualquer thumbnail, sem depender do veu.
+                Text(
+                    text = meta.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(14.dp),
+                        .padding(top = 8.dp)
+                        .background(
+                            Color.Black.copy(alpha = 0.55f),
+                            CircleShape,
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
-                Column(
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(18.dp),
-                ) {
-                    Text(
-                        text = post.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = Color.White,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val meta = buildList {
-                        post.categories.firstOrNull()
-                            ?.let { add(Formatting.categoryLabel(it)) }
-                        Formatting.formatDate(post.date)
-                            .takeIf { it.isNotEmpty() }?.let { add(it) }
-                        Formatting.readingTime(post.readingTimeMin)
-                            .takeIf { it.isNotEmpty() }?.let { add(it) }
-                    }
-                    if (meta.isNotEmpty()) {
-                        Text(
-                            text = meta.joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
-                    }
-                }
             }
-        } else {
-            Column {
-                Box {
-                    CoverImage(
-                        url = post.coverUrl,
-                        fallbackUrl = post.coverFallbackUrl,
-                        contentDescription = "Capa de ${post.title}",
-                        fallbackLabel = post.categories.firstOrNull()
-                            ?.let { Formatting.categoryLabel(it) } ?: "Hail Games",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 9f),
-                    )
-                    if (featured) {
-                        CoverBadge(
-                            "★ DESTAQUE",
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(12.dp),
-                        )
-                    }
-                }
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-                    MetaLine(post)
-                    Text(
-                        text = post.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                    if (post.summary.isNotBlank()) {
-                        Text(
-                            text = post.summary,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
-                    }
-                }
+        }
+    }
+}
+
+/** Artigo sem capa: miniatura da marca + texto, altura contida. */
+@Composable
+private fun CompactPostCard(post: Post) {
+    Row(Modifier.padding(14.dp)) {
+        CoverImage(
+            url = null,
+            contentDescription = null,
+            fallbackLabel = post.categories.firstOrNull()
+                ?.let { Formatting.categoryLabel(it) } ?: "Hail Games",
+            modifier = Modifier.size(width = 116.dp, height = 104.dp),
+            clipShape = MaterialTheme.shapes.medium,
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(start = 14.dp),
+        ) {
+            MetaLine(post)
+            Text(
+                text = post.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            if (post.summary.isNotBlank()) {
+                Text(
+                    text = post.summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun PostCardText(post: Post) {
+    Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+        MetaLine(post)
+        Text(
+            text = post.title,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        if (post.summary.isNotBlank()) {
+            Text(
+                text = post.summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
     }
 }
@@ -561,13 +661,15 @@ fun GameCard(
                     modifier = Modifier.padding(vertical = 10.dp),
                 )
                 if (game.description.isNotBlank()) {
+                    // Dados sao nota de extracao; a tela mostra a
+                    // reescrita de apresentacao (Formatting).
                     Text(
-                        game.description,
+                        Formatting.userFacingText(game.description),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 if (Formatting.isInformed(game.methodLabel)) {
-                    DetailLine("Método", game.methodLabel)
+                    DetailLine("Método", Formatting.userFacingText(game.methodLabel))
                 }
                 if (Formatting.isInformed(game.chipRef)) {
                     DetailLine("Referência", game.chipRef)
@@ -588,19 +690,23 @@ fun GameCard(
     }
 }
 
+/**
+ * Rotulo/valor EMPILHADOS: rotulo longo ("PLATAFORMA ORIGINAL") em
+ * coluna fixa quebrava em 2 linhas desalinhado do valor (rodada 2).
+ * Empilhado, rotulo e valor sempre alinhados a esquerda.
+ */
 @Composable
 private fun DetailLine(label: String, value: String) {
-    Row(Modifier.padding(top = 8.dp)) {
+    Column(Modifier.padding(top = 12.dp)) {
         Text(
             text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.width(118.dp),
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.padding(top = 2.dp),
         )
     }
 }

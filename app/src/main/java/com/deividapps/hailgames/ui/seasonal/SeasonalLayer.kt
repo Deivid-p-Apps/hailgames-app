@@ -43,9 +43,11 @@ import kotlin.random.Random
 
 /**
  * Camada sazonal decorativa (pedido do dono, inspirado no app do Claude):
- * material POUSADO sobre a NavigationBar -- monte alto e irregular cuja
- * base escorre em lobos pela superficie da barra (sem fundo reto, sem
- * faixa flutuando) + particulas com profundidade caindo ate pousar.
+ * material POUSADO sobre a NavigationBar -- monte BAIXO e discreto
+ * (referencia: acúmulo pousado no topo da barra, sem invadir conteudo,
+ * sem cobrir icone nem a pilula do item selecionado) cuja base escorre
+ * em lobos rasos pela superficie da barra + particulas que so tem
+ * presenca perto da barra e desvanecem sobre o texto.
  *
  * Silhueta propria por estacao, nao so paleta:
  * - Inverno: dunas de neve lisas, aglomerados fofos com sombra azulada
@@ -194,10 +196,10 @@ private class MoundProfile(private val season: Season) {
      * icone nem rotulo, e a base nunca e uma linha reta.
      */
     fun spillDepth(xFrac: Float): Float {
-        var d = 0.30f + 0.10f * sin(xFrac * 27f + seedPhase * 2f)
+        var d = 0.18f + 0.07f * sin(xFrac * 27f + seedPhase * 2f)
         for (gap in floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
-            val dist = (xFrac - gap) / 0.085f
-            d += 0.62f * exp(-dist * dist).toFloat()
+            val dist = (xFrac - gap) / 0.07f
+            d += 0.55f * exp(-dist * dist).toFloat()
         }
         // Linguas menores irregulares por estacao.
         d += when (season) {
@@ -206,7 +208,7 @@ private class MoundProfile(private val season: Season) {
             Season.SPRING -> 0.08f * abs(sin(xFrac * 37f + seedPhase))
             Season.SUMMER -> 0.05f * sin(xFrac * 33f + seedPhase)
         }
-        return d.coerceIn(0.15f, 1f)
+        return d.coerceIn(0.08f, 1f)
     }
 }
 
@@ -223,10 +225,10 @@ private data class Placed(
 private fun placedElements(season: Season): List<Placed> {
     val random = Random(season.ordinal * 104729 + 7)
     val count = when (season) {
-        Season.WINTER -> 30
-        Season.AUTUMN -> 40
-        Season.SPRING -> 38
-        Season.SUMMER -> 34
+        Season.WINTER -> 20
+        Season.AUTUMN -> 32
+        Season.SPRING -> 30
+        Season.SUMMER -> 26
     }
     return List(count) {
         val depth = random.nextFloat().pow(0.8f)
@@ -234,11 +236,11 @@ private fun placedElements(season: Season): List<Placed> {
             xFrac = random.nextFloat(),
             depth = depth,
             sizeDp = when (season) {
-                Season.WINTER -> 13f + random.nextFloat() * 13f
-                Season.AUTUMN -> 15f + random.nextFloat() * 15f
-                Season.SPRING -> 13f + random.nextFloat() * 13f
-                Season.SUMMER -> 10f + random.nextFloat() * 12f
-            } * (0.7f + depth * 0.55f),
+                Season.WINTER -> 10f + random.nextFloat() * 8f
+                Season.AUTUMN -> 11f + random.nextFloat() * 10f
+                Season.SPRING -> 7f + random.nextFloat() * 7f
+                Season.SUMMER -> 8f + random.nextFloat() * 9f
+            } * (0.7f + depth * 0.5f),
             rotation = random.nextFloat() * 360f,
             colorIndex = random.nextInt(6),
             variant = random.nextFloat(),
@@ -246,14 +248,19 @@ private fun placedElements(season: Season): List<Placed> {
     }.sortedBy { it.depth } // fundo primeiro, frente por cima
 }
 
-/** Altura total da camada e quanto ela sobe acima da barra. */
-private val LayerHeight = 48.dp
-private val RiseAboveBar = 26.dp
+/**
+ * Altura total da camada e quanto ela sobe acima da barra. Contido de
+ * proposito (rodada 3): pico ~13dp acima da barra, escorrimento maximo
+ * ~12dp sobre ela SO nos vaos entre itens; sobre os icones fica a
+ * ~6dp da borda, acima da pilula do selecionado (que comeca ~12dp
+ * abaixo do topo da barra). Decoracao pousada, nao invasao.
+ */
+private val LayerHeight = 30.dp
+private val RiseAboveBar = 14.dp
 
 /**
  * Barra inferior com o material pousado sobre o topo. [content] e a
- * NavigationBar. O monte sobe [RiseAboveBar] acima da barra e escorre
- * ate ~22dp sobre a superficie dela. Sem estacao, so a barra.
+ * NavigationBar. Sem estacao, so a barra.
  */
 @Composable
 fun SeasonalBottomBar(
@@ -301,12 +308,14 @@ private fun DrawScope.drawAccumulation(
 ) {
     val w = size.width
     val h = size.height
-    // Crista: pico a ~3% do topo (bem acima da barra), vales a ~38%.
+    // Crista: pico ~1dp do topo da camada (~13dp acima da barra),
+    // vales ~10dp (ainda acima da borda da barra).
     fun crestY(xFrac: Float): Float =
-        h * (0.40f - 0.37f * profile.crestHeight(xFrac))
-    // Base: escorre de 62% a 100% da camada (sobre a barra, irregular).
+        h * (0.34f - 0.30f * profile.crestHeight(xFrac))
+    // Base: escorre de ~16dp a ~26dp da camada = 2..12dp sobre a
+    // barra, fundo so nos vaos entre itens (ver spillDepth).
     fun baseY(xFrac: Float): Float =
-        h * (0.60f + 0.40f * profile.spillDepth(xFrac))
+        h * (0.52f + 0.34f * profile.spillDepth(xFrac))
 
     val steps = 96
     val body = Path().apply {
@@ -324,11 +333,11 @@ private fun DrawScope.drawAccumulation(
 
     // Sombra de contato: silhueta deslocada sobre a barra (2 passadas
     // translucidas = borda macia sem blur de plataforma).
-    translate(top = 5f * density) {
-        drawPath(body, colors.shadow, alpha = 0.16f)
+    translate(top = 3.5f * density) {
+        drawPath(body, colors.shadow, alpha = 0.12f)
     }
-    translate(top = 2.5f * density) {
-        drawPath(body, colors.shadow, alpha = 0.22f)
+    translate(top = 1.8f * density) {
+        drawPath(body, colors.shadow, alpha = 0.16f)
     }
 
     // Corpo com gradiente vertical (luz na crista, peso na base).
@@ -361,9 +370,9 @@ private fun DrawScope.drawAccumulation(
         val top = crestY(el.xFrac)
         val bottom = baseY(el.xFrac)
         val sizePx = el.sizeDp * density
-        val y = (top + el.depth * (bottom - top) * 0.88f -
-            (1f - el.depth) * sizePx * 0.18f)
-            .coerceAtMost(bottom - sizePx * 0.42f)
+        val y = (top + el.depth * (bottom - top) * 0.85f -
+            (1f - el.depth) * sizePx * 0.15f)
+            .coerceAtMost(bottom - sizePx * 0.45f)
         drawPlaced(season, el, Offset(x, y), colors)
     }
 
@@ -388,10 +397,10 @@ private fun DrawScope.drawTexture(
     val w = size.width
     val random = Random(season.ordinal * 31 + 101)
     val count = when (season) {
-        Season.WINTER -> 70
-        Season.AUTUMN -> 60
-        Season.SPRING -> 60
-        Season.SUMMER -> 220 // areia: grao denso
+        Season.WINTER -> 46
+        Season.AUTUMN -> 52
+        Season.SPRING -> 44
+        Season.SUMMER -> 200 // areia: grao denso
     }
     repeat(count) {
         val xFrac = random.nextFloat()
@@ -406,10 +415,12 @@ private fun DrawScope.drawTexture(
                 alpha = 0.5f + depth * 0.5f,
             )
             Season.WINTER -> drawCircle(
-                color = if (random.nextFloat() < 0.3f) colors.shade else color,
-                radius = (1.2f + random.nextFloat() * 2.2f) * density,
+                // Brilho fino de neve, nao bolinha: raio pequeno e
+                // alpha baixo, maioria branca sobre a duna.
+                color = if (random.nextFloat() < 0.25f) colors.shade else Color.White,
+                radius = (0.6f + random.nextFloat() * 1.1f) * density,
                 center = Offset(xFrac * w, y),
-                alpha = 0.35f + depth * 0.45f,
+                alpha = 0.30f + depth * 0.40f,
             )
             else -> drawCircle(
                 color = if (random.nextFloat() < 0.3f) colors.shade else color,
@@ -456,17 +467,35 @@ private fun DrawScope.drawPlaced(
     val alpha = 0.82f + el.depth * 0.18f
     when (season) {
         Season.WINTER -> {
-            // Aglomerado fofo: sombra azulada atras, bolas sobrepostas,
-            // brilho no topo. Reconhecivel como neve pousada, nao bolinha.
-            val r = sizePx / 2f
-            drawCircle(colors.shade, r * 0.95f, center + Offset(r * 0.22f, r * 0.38f), alpha * 0.55f)
-            drawCircle(color, r * 0.78f, center + Offset(-r * 0.42f, r * 0.16f), alpha)
-            drawCircle(color, r * 0.9f, center + Offset(r * 0.38f, r * 0.2f), alpha)
-            drawCircle(Color.White, r * 0.72f, center + Offset(0f, -r * 0.3f), alpha)
-            if (el.variant < 0.4f) {
+            // Duna de neve LISA: elipse larga e baixa, sombra azulada
+            // so na base, fio de luz na crista e brilho pontual. Nada
+            // de bolas sobrepostas (lia como espuma/bolha, rodada 2).
+            val wEl = sizePx * 1.5f
+            val hEl = sizePx * 0.62f
+            drawOval(
+                color = colors.shade,
+                topLeft = center + Offset(-wEl / 2f, -hEl / 2f + hEl * 0.34f),
+                size = Size(wEl, hEl),
+                alpha = alpha * 0.5f,
+            )
+            drawOval(
+                color = color,
+                topLeft = center + Offset(-wEl / 2f, -hEl / 2f),
+                size = Size(wEl, hEl),
+                alpha = alpha,
+            )
+            drawArc(
+                color = Color.White,
+                startAngle = 195f, sweepAngle = 150f, useCenter = false,
+                topLeft = center + Offset(-wEl / 2f, -hEl / 2f),
+                size = Size(wEl, hEl),
+                style = Stroke(width = 1.4f * density),
+                alpha = alpha * 0.95f,
+            )
+            if (el.variant < 0.35f) {
                 drawSparkle(
-                    center + Offset(-r * 0.2f, -r * 0.55f),
-                    sizePx * 0.42f, Color.White, 0.95f,
+                    center + Offset(-wEl * 0.18f, -hEl * 0.42f),
+                    sizePx * 0.34f, Color.White, 0.95f,
                 )
             }
         }
@@ -479,17 +508,18 @@ private fun DrawScope.drawPlaced(
             drawLeaf(center, sizePx, el.rotation, color, alpha, vein = colors.shade)
         }
         Season.SPRING -> {
-            // Leque de petalas translucidas agrupadas com miolo claro.
-            for (k in -1..1) {
+            // Leque de 5 petalas PEQUENAS e translucidas agrupadas
+            // (grandes e opacas liam como bolhas rosas, rodada 2).
+            for (k in -2..2) {
                 drawPetal(
-                    center + Offset(k * sizePx * 0.22f, abs(k) * sizePx * 0.08f),
-                    sizePx * 0.85f,
-                    el.rotation + k * 38f,
-                    colors.elements[(el.colorIndex + k + 6) % colors.elements.size],
-                    alpha * 0.78f,
+                    center + Offset(k * sizePx * 0.20f, abs(k) * sizePx * 0.07f),
+                    sizePx * 0.72f,
+                    el.rotation + k * 30f,
+                    colors.elements[(el.colorIndex + k + 10) % colors.elements.size],
+                    alpha * 0.55f,
                 )
             }
-            drawCircle(Color.White, sizePx * 0.09f, center, alpha * 0.9f)
+            drawCircle(Color.White, sizePx * 0.07f, center, alpha * 0.85f)
         }
         Season.SUMMER -> {
             if (el.variant < 0.22f) {
@@ -594,9 +624,9 @@ private fun particlesFor(season: Season): List<Particle> {
             speed = baseSpeed * (0.55f + depth * 0.9f) *
                 (0.8f + random.nextFloat() * 0.4f),
             sizeDp = when (season) {
-                Season.WINTER -> 2.5f + depth * 6.5f
+                Season.WINTER -> 2f + depth * 5f
                 Season.AUTUMN -> 9f + depth * 11f
-                Season.SPRING -> 8f + depth * 9f
+                Season.SPRING -> 6f + depth * 7f
                 Season.SUMMER -> 3.5f + depth * 6f
             },
             depth = depth,
@@ -605,7 +635,7 @@ private fun particlesFor(season: Season): List<Particle> {
             rotSpeed = (random.nextFloat() - 0.5f) * 160f,
             colorIndex = random.nextInt(4),
             // Fundo discreto, frente presente mas nunca opaca sobre texto.
-            alpha = 0.28f + depth * 0.5f,
+            alpha = 0.24f + depth * 0.44f,
         )
     }.sortedBy { it.depth }
 }
@@ -705,7 +735,18 @@ private fun DrawScope.drawParticles(
         val sizePx = p.sizeDp * density * shrink
         val color = colors.particle[p.colorIndex % colors.particle.size]
         val rotation = p.phase * 360f + t * p.rotSpeed
-        val alpha = p.alpha * envelope * if (darkTheme) 0.95f else 1f
+        // Zona da barra: presenca cheia so nos ~150dp acima do monte;
+        // sobre o texto (catalogo/artigo/estacoes) a particula vira
+        // fantasma (16%) -- decoracao nao pousa em rotulo (rodada 3).
+        // Vale p/ queda e p/ subida do verao (distancia do pouso).
+        val distFromLandingDp = abs(landingY - y) / density
+        val zoneFactor = when {
+            distFromLandingDp <= 150f -> 1f
+            distFromLandingDp >= 430f -> 0.16f
+            else -> 1f - 0.84f * (distFromLandingDp - 150f) / 280f
+        }
+        val alpha = p.alpha * envelope * zoneFactor *
+            if (darkTheme) 0.95f else 1f
         // Flip 3D barato p/ folha/petala: escala X oscila com o giro.
         val flip = cos((t * p.swayFreq * 2.2f + p.phase * 6.283f).toDouble())
             .toFloat().coerceIn(-1f, 1f)

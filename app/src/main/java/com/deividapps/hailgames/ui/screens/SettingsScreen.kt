@@ -618,7 +618,7 @@ private fun SeasonPreview(season: Season?, darkTheme: Boolean) {
                     darkTheme = darkTheme,
                     modifier = Modifier.matchParentSize(),
                     staticTimeSeconds = 3.7f,
-                    bottomExclusion = 104.dp,
+                    bottomExclusion = 96.dp,
                 )
             }
             SeasonalBottomBar(

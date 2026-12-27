@@ -1,5 +1,7 @@
 package com.deividapps.hailgames.ui
 
+import com.deividapps.hailgames.ui.screens.resolveUrl
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,5 +20,25 @@ class IntentsTest {
         assertFalse(isSafeHttpsUrl("https://"))
         assertFalse(isSafeHttpsUrl(""))
         assertFalse(isSafeHttpsUrl("nao e url"))
+    }
+
+    @Test
+    fun `link do artigo normaliza http e resolve relativo`() {
+        assertEquals(
+            "https://github.com/x/releases",
+            resolveUrl("http://github.com/x/releases"),
+        )
+        assertEquals(
+            "https://github.com/x/releases",
+            resolveUrl("https://github.com/x/releases"),
+        )
+        assertEquals(
+            "https://hailgames.pages.dev/index.html#catalogo",
+            resolveUrl("../index.html#catalogo"),
+        )
+        assertEquals(
+            "https://hailgames.pages.dev/posts/x.html",
+            resolveUrl("/posts/x.html"),
+        )
     }
 }

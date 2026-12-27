@@ -59,10 +59,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deividapps.hailgames.R
+import com.deividapps.hailgames.data.Formatting
 import com.deividapps.hailgames.data.Season
 import com.deividapps.hailgames.data.SeasonPreference
 import com.deividapps.hailgames.data.ThemeMode
@@ -169,10 +171,14 @@ fun AppRootContent(
             if (openPost != null) {
                 TopAppBar(
                     title = {
+                        // Categoria do artigo, nao o generico "Artigo".
                         Text(
-                            "Artigo",
+                            openPost.categories.firstOrNull()
+                                ?.let { Formatting.categoryLabel(it) }
+                                ?: "Artigo",
                             style = MaterialTheme.typography.titleLarge,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     navigationIcon = {
