@@ -13,8 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -22,7 +20,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,11 +44,11 @@ fun CatalogScreen(
     refreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    initialExpandedId: String? = null,
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var method by rememberSaveable { mutableStateOf<String?>(null) }
-    var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val methods = remember(games) { Search.availableMethods(games) }
     val filtered = remember(games, query, method) {
@@ -124,53 +121,11 @@ fun CatalogScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(filtered, key = { it.videoId }) { game ->
-                        Column {
-                            GameCard(game, onWatch = { openUrl(context, game.videoUrl) })
-                            TextButton(
-                                onClick = {
-                                    expandedId = if (expandedId == game.videoId) null else game.videoId
-                                },
-                                modifier = Modifier.heightIn(min = 48.dp),
-                            ) {
-                                Text(
-                                    if (expandedId == game.videoId) "Ocultar detalhes"
-                                    else "Detalhes do teste"
-                                )
-                            }
-                            if (expandedId == game.videoId) {
-                                Card(
-                                    shape = MaterialTheme.shapes.medium,
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column(Modifier.padding(16.dp)) {
-                                        if (game.description.isNotBlank()) {
-                                            Text(game.description, style = MaterialTheme.typography.bodyMedium)
-                                        }
-                                        Text(
-                                            text = "Método: ${game.methodLabel}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            modifier = Modifier.padding(top = 8.dp),
-                                        )
-                                        Text(
-                                            text = "Referência: ${game.chipRef} · Plataforma original: ${game.platformOriginal}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            modifier = Modifier.padding(top = 4.dp),
-                                        )
-                                        if (game.tags.isNotEmpty()) {
-                                            Text(
-                                                text = game.tags.joinToString(" · "),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(top = 8.dp),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        GameCard(
+                            game,
+                            onWatch = { openUrl(context, game.videoUrl) },
+                            initiallyExpanded = game.videoId == initialExpandedId,
+                        )
                     }
                 }
             }

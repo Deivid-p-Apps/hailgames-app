@@ -42,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.deividapps.hailgames.R
+import com.deividapps.hailgames.data.Season
+import com.deividapps.hailgames.data.SeasonPreference
 import com.deividapps.hailgames.data.ThemeMode
 import com.deividapps.hailgames.data.model.Post
 import com.deividapps.hailgames.ui.seasonal.SeasonalBottomBar
@@ -66,7 +68,6 @@ enum class Tab(val label: String, val icon: ImageVector) {
  * Artigo aberto e uma camada sobre a aba atual; voltar fecha o artigo,
  * depois volta para Inicio, so entao sai do app.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppRoot(viewModel: HailViewModel) {
     val content by viewModel.content.collectAsStateWithLifecycle()
@@ -80,9 +81,6 @@ fun AppRoot(viewModel: HailViewModel) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
     val message by viewModel.message.collectAsStateWithLifecycle()
-
-    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
-    var openSlug by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(message) {
@@ -91,6 +89,51 @@ fun AppRoot(viewModel: HailViewModel) {
             viewModel.consumeMessage()
         }
     }
+
+    AppRootContent(
+        content = content,
+        refreshing = refreshing,
+        themeMode = themeMode,
+        darkTheme = darkTheme,
+        seasonPreference = seasonPreference,
+        effectiveSeason = effectiveSeason,
+        snackbar = snackbar,
+        onRefresh = onRefresh,
+        onRetry = { viewModel.retry() },
+        onThemeMode = { viewModel.setThemeMode(it) },
+        onSeasonPreference = { viewModel.setSeasonPreference(it) },
+    )
+}
+
+/**
+ * App inteiro sem ViewModel (a prova visual dos screenshot tests usa
+ * esta funcao com o seed real: top bar, NavigationBar real, monte
+ * sazonal e particulas em instante fixo). Os parametros initial* so
+ * posicionam a primeira tela; o comportamento e o mesmo do app.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppRootContent(
+    content: ContentState,
+    refreshing: Boolean,
+    themeMode: ThemeMode,
+    darkTheme: Boolean,
+    seasonPreference: SeasonPreference,
+    effectiveSeason: Season?,
+    snackbar: SnackbarHostState,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
+    onThemeMode: (ThemeMode) -> Unit,
+    onSeasonPreference: (SeasonPreference) -> Unit,
+    initialTab: Tab = Tab.HOME,
+    initialOpenSlug: String? = null,
+    initialSearchQuery: String = "",
+    settingsStartOnSeasonPage: Boolean = false,
+    catalogInitialExpandedId: String? = null,
+    staticParticlesTime: Float? = null,
+) {
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    var openSlug by rememberSaveable { mutableStateOf(initialOpenSlug) }
 
     val ready = content as? ContentState.Ready
     val openPost: Post? = ready?.posts?.firstOrNull { it.slug == openSlug }
@@ -140,7 +183,7 @@ fun AppRoot(viewModel: HailViewModel) {
                     },
                     actions = {
                         IconButton(
-                            onClick = { viewModel.refresh() },
+                            onClick = onRefresh,
                             enabled = !refreshing,
                         ) {
                             Icon(
@@ -179,31 +222,35 @@ fun AppRoot(viewModel: HailViewModel) {
                 content is ContentState.Loading -> LoadingState()
                 content is ContentState.Error -> ErrorState(
                     message = (content as ContentState.Error).message,
-                    onRetry = { viewModel.refresh() },
+                    onRetry = onRetry,
                 )
                 ready != null -> when (tab) {
                     Tab.HOME -> HomeScreen(
                         posts = ready.posts,
                         refreshing = refreshing,
-                        onRefresh = { viewModel.refresh() },
+                        onRefresh = onRefresh,
                         onOpenPost = { openSlug = it.slug },
                     )
                     Tab.CATALOG -> CatalogScreen(
                         games = ready.games,
                         refreshing = refreshing,
-                        onRefresh = { viewModel.refresh() },
+                        onRefresh = onRefresh,
+                        initialExpandedId = catalogInitialExpandedId,
                     )
                     Tab.SEARCH -> SearchScreen(
                         posts = ready.posts,
                         games = ready.games,
                         onOpenPost = { openSlug = it.slug },
+                        initialQuery = initialSearchQuery,
                     )
                     Tab.SETTINGS -> SettingsScreen(
                         themeMode = themeMode,
-                        onThemeMode = { viewModel.setThemeMode(it) },
+                        onThemeMode = onThemeMode,
                         seasonPreference = seasonPreference,
                         effectiveSeason = effectiveSeason,
-                        onSeasonPreference = { viewModel.setSeasonPreference(it) },
+                        onSeasonPreference = onSeasonPreference,
+                        darkTheme = darkTheme,
+                        startOnSeasonPage = settingsStartOnSeasonPage,
                     )
                 }
             }
@@ -214,6 +261,7 @@ fun AppRoot(viewModel: HailViewModel) {
                     season = season,
                     darkTheme = darkTheme,
                     modifier = Modifier.fillMaxSize(),
+                    staticTimeSeconds = staticParticlesTime,
                 )
             }
         }

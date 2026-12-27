@@ -3,6 +3,7 @@ package com.deividapps.hailgames.data
 import com.deividapps.hailgames.data.model.CatalogGame
 import com.deividapps.hailgames.data.model.Post
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -78,5 +79,15 @@ class SearchFormattingTest {
         assertEquals("3decker-NX", Formatting.categoryLabel("3decker-nx"))
         assertEquals("Não informado", Formatting.methodLabel("nao-informado"))
         assertEquals("Coisa nova", Formatting.categoryLabel("coisa-nova"))
+    }
+
+    @Test
+    fun `campo nao informado e escondido pela UI`() {
+        assertFalse(Formatting.isInformed("Não informado"))
+        assertFalse(Formatting.isInformed("Não informado no vídeo"))
+        assertFalse(Formatting.isInformed("Método não informado no vídeo"))
+        assertFalse(Formatting.isInformed(""))
+        assertTrue(Formatting.isInformed("Snapdragon 888+"))
+        assertTrue(Formatting.isInformed("Port nativo — Rescreened"))
     }
 }

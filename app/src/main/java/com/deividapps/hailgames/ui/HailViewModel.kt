@@ -71,6 +71,22 @@ class HailViewModel(
         }
     }
 
+    /** Retry da tela de erro: tenta o seed embutido de novo E a rede,
+     *  nao so a rede (se o seed falhou na abertura, refresh sozinho
+     *  nunca sairia do erro). */
+    fun retry() {
+        viewModelScope.launch {
+            try {
+                repository.ensureSeeded()
+                _loadError.value = null
+            } catch (e: Exception) {
+                _loadError.value =
+                    "Não consegui carregar o conteúdo embutido (${e.message ?: "erro"})."
+            }
+            refresh()
+        }
+    }
+
     fun refresh(silent: Boolean = false) {
         if (_refreshing.value) return
         viewModelScope.launch {

@@ -19,8 +19,8 @@ android {
         applicationId = "com.deividapps.hailgames"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -93,6 +93,8 @@ dependencies {
     // withInfiniteAnimationFrameMillis (camada sazonal) vive em
     // animation-core; dependencia direta, nao so transitiva.
     implementation(libs.androidx.compose.animation.core)
+    // animateContentSize (detalhes do catalogo expandindo no card).
+    implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.room.runtime)

@@ -21,15 +21,23 @@ data class Post(
     val sortOrder: Int,
 ) {
     /** Capa: cover_path do site (Biomutant) vira URL absoluta do site;
-     *  sem capa propria, thumbnail do YouTube; sem nenhum, null (placeholder). */
+     *  sem capa propria, thumbnail do YouTube em 16:9 (hq720, 1280x720)
+     *  em vez do hqdefault 4:3 com barras; sem nenhum, null (placeholder
+     *  da marca). Nem todo video tem hq720 (ex.: Colin McRae, 404
+     *  verificado em 27/12/2026): [coverFallbackUrl] e o hqdefault que a
+     *  UI tenta se a primaria falhar. */
     val coverUrl: String?
         get() = when {
             !coverPath.isNullOrBlank() ->
                 if (coverPath.startsWith("http")) coverPath
                 else "https://hailgames.pages.dev/$coverPath"
-            !videoId.isNullOrBlank() -> "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+            !videoId.isNullOrBlank() -> "https://i.ytimg.com/vi/$videoId/hq720.jpg"
             else -> null
         }
+
+    val coverFallbackUrl: String?
+        get() = videoId?.takeIf { it.isNotBlank() && coverPath.isNullOrBlank() }
+            ?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
 
     val videoUrl: String?
         get() = videoId?.takeIf { it.isNotBlank() }
@@ -72,6 +80,7 @@ data class CatalogGame(
     val tags: List<String>,
     val sortOrder: Int,
 ) {
-    val thumbnailUrl: String get() = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+    val thumbnailUrl: String get() = "https://i.ytimg.com/vi/$videoId/hq720.jpg"
+    val thumbnailFallbackUrl: String get() = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
     val videoUrl: String get() = "https://www.youtube.com/watch?v=$videoId"
 }

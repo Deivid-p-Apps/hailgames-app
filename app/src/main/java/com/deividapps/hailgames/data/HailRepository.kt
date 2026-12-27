@@ -42,13 +42,23 @@ class HailRepository(
         .map { entities -> entities.map { it.toGame() } }
 
     suspend fun ensureSeeded() = withContext(io) {
-        if (dao.postCount() == 0) {
+        val postsMissing = dao.postCount() == 0
+        val gamesMissing = dao.gameCount() == 0
+        if (postsMissing || gamesMissing) {
             val seed = HailJson.parseSeed(seedTextProvider())
-            dao.replaceAll(
-                posts = seed.posts.map { it.toEntity() },
-                games = seed.games.map { it.toEntity() },
-                source = "seed",
-            )
+            when {
+                postsMissing && gamesMissing -> dao.replaceAll(
+                    posts = seed.posts.map { it.toEntity() },
+                    games = seed.games.map { it.toEntity() },
+                    source = "seed",
+                )
+                postsMissing -> dao.replacePostsOnly(
+                    seed.posts.map { it.toEntity() }, source = "seed",
+                )
+                else -> dao.replaceGamesOnly(
+                    seed.games.map { it.toEntity() }, source = "seed",
+                )
+            }
         }
     }
 
@@ -58,17 +68,35 @@ class HailRepository(
             try {
                 val posts = api.fetchPosts()
                 val games = api.fetchGames()
-                if (posts.isEmpty() && games.isEmpty()) {
-                    // Resposta vazia nao substitui cache bom (projeto free
-                    // pausado/RLS mudado nao pode zerar o app).
-                    RefreshResult.Failed("O servidor respondeu sem conteúdo; mantive o que já estava no aparelho.")
-                } else {
-                    dao.replaceAll(
-                        posts = posts.map { it.toEntity() },
-                        games = games.map { it.toEntity() },
-                        source = "supabase",
-                    )
-                    RefreshResult.Updated(posts.size, games.size)
+                when {
+                    posts.isEmpty() && games.isEmpty() ->
+                        // Resposta vazia nao substitui cache bom (projeto
+                        // free pausado/RLS mudado nao pode zerar o app).
+                        RefreshResult.Failed(
+                            "O servidor respondeu sem conteúdo; mantive o que já estava no aparelho."
+                        )
+                    posts.isEmpty() -> {
+                        // So uma colecao vazia: atualiza a outra e mantem
+                        // a boa que ja esta no aparelho.
+                        dao.replaceGamesOnly(
+                            games.map { it.toEntity() }, source = "supabase",
+                        )
+                        RefreshResult.Updated(dao.postCount(), games.size)
+                    }
+                    games.isEmpty() -> {
+                        dao.replacePostsOnly(
+                            posts.map { it.toEntity() }, source = "supabase",
+                        )
+                        RefreshResult.Updated(posts.size, dao.gameCount())
+                    }
+                    else -> {
+                        dao.replaceAll(
+                            posts = posts.map { it.toEntity() },
+                            games = games.map { it.toEntity() },
+                            source = "supabase",
+                        )
+                        RefreshResult.Updated(posts.size, games.size)
+                    }
                 }
             } catch (e: Exception) {
                 RefreshResult.Failed(

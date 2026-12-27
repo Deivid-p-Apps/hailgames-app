@@ -73,6 +73,7 @@ fun PostDetailScreen(
         item(key = "capa") {
             CoverImage(
                 url = post.coverUrl,
+                fallbackUrl = post.coverFallbackUrl,
                 contentDescription = "Capa de ${post.title}",
                 fallbackLabel = post.categories.firstOrNull()
                     ?.let { Formatting.categoryLabel(it) } ?: "Hail Games",

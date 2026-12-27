@@ -22,6 +22,9 @@ interface HailDao {
     @Query("SELECT COUNT(*) FROM posts")
     suspend fun postCount(): Int
 
+    @Query("SELECT COUNT(*) FROM catalog_games")
+    suspend fun gameCount(): Int
+
     @Query("SELECT value FROM meta WHERE key = :key")
     suspend fun meta(key: String): String?
 
@@ -39,6 +42,24 @@ interface HailDao {
 
     @Query("DELETE FROM catalog_games")
     suspend fun clearGames()
+
+    /** Troca so os artigos (refresh parcial: jogos vazios nao apagam
+     *  o catalogo bom, e vice-versa). */
+    @Transaction
+    suspend fun replacePostsOnly(posts: List<PostEntity>, source: String) {
+        clearPosts()
+        upsertPosts(posts)
+        upsertMeta(MetaEntity("source", source))
+        upsertMeta(MetaEntity("synced_at", System.currentTimeMillis().toString()))
+    }
+
+    @Transaction
+    suspend fun replaceGamesOnly(games: List<GameEntity>, source: String) {
+        clearGames()
+        upsertGames(games)
+        upsertMeta(MetaEntity("source", source))
+        upsertMeta(MetaEntity("synced_at", System.currentTimeMillis().toString()))
+    }
 
     /** Troca atomica do cache: nunca deixa a UI com metade dos dados. */
     @Transaction

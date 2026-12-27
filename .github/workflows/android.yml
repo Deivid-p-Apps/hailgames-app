@@ -45,11 +45,13 @@ jobs:
           set -o pipefail
           ./gradlew :app:testDebugUnitTest --console=plain --stacktrace 2>&1 | tee gradle-test.log
 
-      # Primeira rodada: os goldens ainda nao existem no repo (VM sem
-      # build local viavel), entao o CI GRAVA as screenshots, publica
-      # como artefato para o Critico julgar e para commit dos goldens,
-      # e em seguida VERIFICA (determinismo). Depois que os goldens
-      # entrarem no repo, trocar para verify-only.
+      # Rodada pos-Critico (UI mudou): record+verify de novo. O CI GRAVA
+      # os goldens novos em app/src/test/snapshots/, publica como
+      # artefato p/ o Critico julgar e p/ o coordenador COMMITAR os
+      # goldens; em seguida VERIFICA (determinismo). Na rodada seguinte,
+      # com os goldens versionados, apagar o passo record e deixar
+      # verify-only (qualquer mudanca visual passa a exigir record
+      # consciente + commit dos goldens novos).
       - name: Screenshot tests (record)
         run: |
           set -o pipefail
@@ -59,6 +61,12 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew :app:verifyRoborazziDebug --console=plain --stacktrace 2>&1 | tee -a gradle-screenshot.log
+
+      - name: Listar goldens gravados
+        if: always()
+        run: |
+          ls -la app/src/test/snapshots/ || true
+          echo "goldens: $(ls app/src/test/snapshots/*.png 2>/dev/null | wc -l)"
 
       - name: Publicar screenshots
         if: always()

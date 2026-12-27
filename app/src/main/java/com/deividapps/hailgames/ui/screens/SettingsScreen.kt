@@ -1,7 +1,9 @@
 package com.deividapps.hailgames.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +24,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.Card
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,12 +33,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -43,7 +50,10 @@ import com.deividapps.hailgames.BuildConfig
 import com.deividapps.hailgames.data.Season
 import com.deividapps.hailgames.data.SeasonPreference
 import com.deividapps.hailgames.data.ThemeMode
+import com.deividapps.hailgames.ui.Tab
 import com.deividapps.hailgames.ui.components.SectionHeader
+import com.deividapps.hailgames.ui.seasonal.SeasonalBottomBar
+import com.deividapps.hailgames.ui.seasonal.SeasonalParticles
 import com.deividapps.hailgames.ui.openUrl
 
 private enum class SettingsPage { ROOT, APPEARANCE, SEASON, ABOUT }
@@ -56,8 +66,15 @@ fun SettingsScreen(
     effectiveSeason: Season? = null,
     onSeasonPreference: (SeasonPreference) -> Unit = {},
     modifier: Modifier = Modifier,
+    darkTheme: Boolean = false,
+    startOnSeasonPage: Boolean = false,
 ) {
-    var page by rememberSaveable { mutableStateOf(SettingsPage.ROOT) }
+    var page by rememberSaveable {
+        mutableStateOf(if (startOnSeasonPage) SettingsPage.SEASON else SettingsPage.ROOT)
+    }
+    // Estacao mostrada na previa: segue o toque na opcao na hora, antes
+    // mesmo de voltar para a tela principal.
+    var previewSeason by remember { mutableStateOf(effectiveSeason) }
     BackHandler(enabled = page != SettingsPage.ROOT) { page = SettingsPage.ROOT }
 
     Column(
@@ -121,6 +138,7 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                SeasonPreview(season = previewSeason, darkTheme = darkTheme)
                 SeasonPreference.entries.forEach { option ->
                     ThemeOption(
                         label = when (option) {
@@ -131,7 +149,14 @@ fun SettingsScreen(
                             else -> option.label
                         },
                         selected = seasonPreference == option,
-                    ) { onSeasonPreference(option) }
+                    ) {
+                        onSeasonPreference(option)
+                        previewSeason = when (option) {
+                            SeasonPreference.AUTO -> effectiveSeason
+                            SeasonPreference.OFF -> null
+                            else -> Season.valueOf(option.name)
+                        }
+                    }
                 }
             }
             SettingsPage.ABOUT -> {
@@ -168,6 +193,76 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+
+/**
+ * Miniatura viva da barra: tocar numa estacao mostra na hora o monte +
+ * particulas sobre uma NavigationBar de verdade (instante fixo das
+ * particulas; decorativa, fora da semantica -- as opcoes falam por ela).
+ */
+@Composable
+private fun SeasonPreview(season: Season?, darkTheme: Boolean) {
+    Column {
+        Text(
+            text = "Prévia da barra" +
+                (season?.let { " — ${it.label.lowercase()}" } ?: " — sem efeito"),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 168.dp)
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clearAndSetSemantics { },
+        ) {
+            // Conteudo falso atras: linhas de texto p/ julgar contraste.
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                repeat(3) { index ->
+                    Box(
+                        Modifier
+                            .fillMaxWidth(if (index == 2) 0.55f else 0.85f)
+                            .heightIn(min = 12.dp)
+                            .background(
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                                    .copy(alpha = 0.35f),
+                                MaterialTheme.shapes.extraSmall,
+                            )
+                    )
+                }
+            }
+            if (season != null) {
+                SeasonalParticles(
+                    season = season,
+                    darkTheme = darkTheme,
+                    modifier = Modifier.matchParentSize(),
+                    staticTimeSeconds = 3.7f,
+                    bottomExclusion = 104.dp,
+                )
+            }
+            SeasonalBottomBar(
+                season = season,
+                darkTheme = darkTheme,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                NavigationBar {
+                    Tab.entries.forEachIndexed { index, item ->
+                        NavigationBarItem(
+                            selected = index == 0,
+                            onClick = {},
+                            icon = { Icon(item.icon, contentDescription = null) },
+                            label = { Text(item.label) },
+                        )
+                    }
+                }
             }
         }
     }

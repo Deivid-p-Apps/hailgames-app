@@ -41,9 +41,10 @@ fun SearchScreen(
     games: List<CatalogGame>,
     onOpenPost: (Post) -> Unit,
     modifier: Modifier = Modifier,
+    initialQuery: String = "",
 ) {
     val context = LocalContext.current
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
     val postResults = remember(posts, query) { Search.filterPosts(posts, query) }
     val gameResults = remember(games, query) { Search.filterGames(games, query) }
 

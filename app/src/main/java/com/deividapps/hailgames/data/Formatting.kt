@@ -51,6 +51,13 @@ object Formatting {
             .replaceFirstChar { if (it.isLowerCase()) it.titlecase(ptBr) else it.toString() }
     }
 
+    /** Campo do catalogo com informacao de verdade? "Nao informado",
+     *  "Nao informado no video" e vazio sao ausencia de dado: a UI
+     *  esconde em vez de imprimir "Nao informado - Nao informado". */
+    fun isInformed(value: String): Boolean =
+        value.isNotBlank() && !value.contains("não informado", ignoreCase = true) &&
+            !value.contains("nao informado", ignoreCase = true)
+
     /** Rotulo curto do metodo do catalogo (filtro). */
     fun methodLabel(methodKey: String): String = when (methodKey) {
         "port-nativo" -> "Port nativo"
