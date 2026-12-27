@@ -8,9 +8,14 @@ import org.junit.Test
 
 class SearchFormattingTest {
 
-    private fun post(slug: String, title: String, tags: List<String> = emptyList()) = Post(
+    private fun post(
+        slug: String,
+        title: String,
+        tags: List<String> = emptyList(),
+        categories: List<String> = emptyList(),
+    ) = Post(
         slug = slug, title = title, summary = "", lead = "", date = "2026-12-27",
-        categories = listOf("classicos"), tags = tags, featured = false,
+        categories = categories, tags = tags, featured = false,
         videoId = null, coverPath = null, download = null,
         body = emptyList(), faq = emptyList(), readingTimeMin = 2, sortOrder = 0,
     )
@@ -23,13 +28,17 @@ class SearchFormattingTest {
 
     @Test
     fun `busca ignora acento e caixa, exige todos os termos`() {
+        // A categoria tambem e campo buscavel (rotulo via categoryLabel),
+        // entao cada post precisa da sua: com a mesma categoria nos dois,
+        // "classicos sonic" casaria legitimamente com o post b.
         val posts = listOf(
-            post("a", "Clássicos do Xbox", listOf("hakuX")),
-            post("b", "Sonic Rush nativo"),
+            post("a", "Clássicos do Xbox", listOf("hakuX"), listOf("classicos")),
+            post("b", "Sonic Rush nativo", categories = listOf("port-nativo")),
         )
         assertEquals(listOf("a"), Search.filterPosts(posts, "classicos xbox").map { it.slug })
         assertEquals(listOf("a"), Search.filterPosts(posts, "HAKUX").map { it.slug })
         assertTrue(Search.filterPosts(posts, "classicos sonic").isEmpty())
+        assertEquals(listOf("b"), Search.filterPosts(posts, "port").map { it.slug })
         assertEquals(2, Search.filterPosts(posts, "  ").size)
     }
 
