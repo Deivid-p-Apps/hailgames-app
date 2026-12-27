@@ -1,9 +1,7 @@
-.gradle/
-build/
-app/build/
-local.properties
-*.iml
-.idea/
-captures/
-.externalNativeBuild/
-.cxx/
+node_modules/
+.expo/
+dist/
+android/
+ios/
+*.log
+.DS_Store

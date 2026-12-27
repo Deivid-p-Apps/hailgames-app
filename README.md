@@ -1,56 +1,49 @@
-# Hailgames (Android)
+# Hailgames (React Native)
 
-App Android nativo do site [Hail Games](https://hailgames.pages.dev):
-artigos e catálogo de jogos testados no canal, **sem WebView**.
+App nativo do site/canal Hail Games: artigos e catálogo de jogos de PC e
+console testados rodando no Android. Zero WebView, sem anúncios, sem login.
 
-- Kotlin + Jetpack Compose + Material 3, navegação inferior
-  (Início, Catálogo, Busca, Configurações) — sem drawer.
-- Identidade: papel/vermelho do site aprovado + amarelo/preto da marca
-  (ícone/avatar HG, botão Baixar). Tema claro/escuro/sistema.
-- Dados: Supabase (PostgREST, chave publishable pública, RLS só leitura)
-  com cache offline Room e seed embutido (11 posts + 28 jogos) — o app
-  abre útil sem rede e atualiza por pull-to-refresh.
-- Baixar abre o link oficial direto de cada projeto (sem intermediário).
-- Sem anúncios, sem analytics, sem rastreamento.
+## Stack e porquês
 
-## Estrutura
+- **React Native + TypeScript estrito + Expo (managed, prebuild no CI)**:
+  o dono pediu RN para o app ser testável/previewável neste ambiente
+  (export web) e o GitHub Actions compila o APK, sem EAS nem conta nova.
+- **React Navigation** (bottom tabs + native stack), **expo-image** (cache
+  de capas), **expo-linear-gradient**, **@expo/vector-icons** e
+  **AsyncStorage** (funciona no Android e no preview web).
+- Animações com **Animated** do próprio RN (entrada de cards, partículas
+  sazonais com native driver): dispensa Reanimated e renderiza igual no
+  preview web usado para screenshots.
 
-```
-app/src/main/java/com/deividapps/hailgames/
-  MainActivity.kt / HailgamesApp.kt   entrada fina + DI manual
-  data/model/                         modelos + parser tolerante (seed/PostgREST)
-  data/remote/                        SupabaseConfig (único lugar c/ ref/chave) + API
-  data/local/                         cache Room
-  data/                               repositórios, busca, formatação (puros)
-  ui/                                 tema, telas, componentes, ViewModel
-app/src/main/assets/seed.json         gerado por tools/gerar-seed.py
-supabase/                             schema/seed/PROJECT.md (fonte de dados)
-.github/workflows/android.yml         CI: testes, screenshots, lint, APK
-```
+## Dados
 
-## Build
+Supabase `hailgames` (PostgREST, chave publishable pública, RLS leitura
+pública) + cache local com TTL de 6h + seed embutido
+(`src/data/seed.json`, 11 posts/28 jogos) e capas do seed em
+`assets/covers/`. Schema/seed do banco em `supabase/` (preservado da
+versão Kotlin). Download aponta para a release oficial do projeto.
 
-Requer JDK 21 e Android SDK com plataforma 37.1 / build-tools 37.
+## Rodar
 
 ```bash
-./gradlew :app:testDebugUnitTest
-./gradlew :app:verifyRoborazziDebug   # screenshot tests
-./gradlew :app:lintDebug
-./gradlew :app:assembleDebug          # APK universal debug
+npm ci
+npm run typecheck && npm test && npm run lint
+npx expo start --web        # preview (screenshots)
+npx expo prebuild --platform android && cd android && ./gradlew assembleDebug
 ```
 
-Atualizar o seed a partir do repo do site (somente leitura):
+Preview web aceita `?tab=Catálogo`, `?post=<slug>`, `?game=<videoId>`,
+`?settings=seasons` e `?season=inverno|verao|outono|primavera|off`
+(só para inspeção/screenshot; no aparelho a navegação é normal).
 
-```bash
-python3 tools/gerar-seed.py
-```
+## Branch
 
-## Decisões registradas
+`feat/react-native`: RN na raiz da branch. A `main` Kotlin fica intacta
+até o dono aprovar a troca.
 
-- **HTTP**: OkHttp + kotlinx.serialization (dois GETs públicos; o Coil já
-  traz OkHttp — um motor HTTP só, em vez de Ktor).
-- **DI**: manual na `Application` (grafo pequeno; framework seria dívida).
-- **Download direto**: no app o botão abre a fonte oficial; a
-  monetização de link continua no site. Revisável pelo dono.
-- **R8 desligado na v1** (declarado): ligar é ciclo próprio com teste
-  do APK minificado no aparelho.
+## CI (evidência)
+
+- Workflow: https://github.com/Deivid-p-Apps/hailgames-app/actions/workflows/android-rn.yml
+- Run verde da v1 (debug universal): https://github.com/Deivid-p-Apps/hailgames-app/actions/runs/52170155206
+- A `main` Kotlin segue em `d50c004d2655ece04eb9323a9b47fb1d293d0530`
+  (conferível na API/branches do repo); o trabalho RN vive só nesta branch.
