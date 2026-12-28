@@ -111,6 +111,7 @@ abordagem; 6 rodadas sem 10 → registrar bloqueio e seguir; **nunca declarar
 | 0 — DESIGN.md | 3 | **10 · 10 · 10 · 10 · 10 · 10 · 10 · 10 · 10** | Os 7 da r2 RESOLVIDOS (contrast recalculado pelo Crítico: `borderStrong #6b6b73` 3,42/3,11; clamp universal conferido; stagger 0-based explícito; varredura de fontSize; banner só warning; DoD lote 1 independente; contagem 27/27). Observação não-bloqueante: lista ilustrativa de fontSize não exaustiva (garantia normativa fica na varredura da §11) | ✅ **APROVADO — direção de design fechada** |
 | 1 — tema + base | 1 | 10·10·10·10·10·10·10·**9**·**9** | P1: OfflineBanner sem a animação translateY+fade da §6 (Toast animava, banner não); P2: Input sem os defaults `returnKeyType="search"`/`autoCorrect={false}` da §7 (drift deixado p/ consumidor) | **DEVOLVIDO** — rodada 2 |
 | 1 — tema + base | 2 | **10 em todos os 9** | P1 e P2 RESOLVIDOS (hooks antes do early return, native driver, reduced-motion só fade; defaults antes do `...rest`, sobreponíveis); checagens rodadas pelo Crítico: tsc/23 testes/lint verdes, 0 hex novo fora do theme, fonte 90988 bytes verificada, telas intocadas | ✅ **APROVADO** |
+| 2 — Início/Catálogo/Busca | 1 | _implementado, avaliação pendente_ | Implementado pelo Criador (hero responsivo §9 com clamp universal, grid 2 colunas ≥744dp via `chunkRows`+`key={numColumns}`, `contentMax` 640, OfflineBanner ligado a `refreshFailed`, Busca no `Input` do base, cards tokenizados, stagger `staggerDelay`, EmptyState com ações, ToastProvider montado). Checagens do Criador: tsc/23 testes/lint verdes, zero hex/rgba/fontSize solto nos 3 arquivos. **Avaliação do Crítico ainda não executada** | ⏳ em andamento |
 | 2 — Início/Catálogo/Busca | — | _a registrar_ | — | — |
 | 3 — Detalhes | — | _a registrar_ | — | — |
 | 4 — Ajustes + tab bar | — | _a registrar_ | — | — |
@@ -121,6 +122,8 @@ abordagem; 6 rodadas sem 10 → registrar bloqueio e seguir; **nunca declarar
 | Etapa | Resultado |
 | ----- | --------- |
 | `typecheck` + `test` + `lint` local | ✅ baseline verde (23 testes); re-checado a cada lote |
-| Screenshots "depois" | ⏳ após implementação |
-| CI `android-rn.yml` | ⏳ após push |
+| Screenshots "antes" | ✅ 27 PNGs (16 celular + 11 tablet) |
+| Push `feat/ui-redesign` | ✅ feito (lote 0 + lote 1) |
+| CI `android-rn.yml` (run 52192366426) | ❌ **BLOQUEIO EXTERNO — billing da conta GitHub**: o job nem iniciou ("The job not started because recent account payments have failed or your spending limit needs to be increased"). NÃO é falha de código (a checagem local integral — tsc/testes/lint — está verde). Requer ação do dono da conta (Billing & plans) e re-disparo: `gh workflow run android-rn.yml --ref feat/ui-redesign` |
+| Screenshots "depois" | ⏳ após conclusão dos lotes |
 | PR para `feat/react-native` | ⏳ ao final |
