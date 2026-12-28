@@ -9,14 +9,14 @@
     "splash": {
       "image": "./assets/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0014fa"
+      "backgroundColor": "#0a0a0b"
     },
     "android": {
       "package": "com.deividapps.hailgames",
       "versionCode": 200,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0014fa"
+        "backgroundColor": "#0a0a0b"
       }
     },
     "web": {
@@ -24,8 +24,7 @@
       "output": "single"
     },
     "plugins": [
-      "expo-font",
-      "expo-build-properties",
+      ["expo-font", { "fonts": ["./assets/fonts/ArchivoBlack-Regular.ttf"] }],
       [
         "expo-build-properties",
         {

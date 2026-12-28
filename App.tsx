@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BottomTabBarProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -90,6 +91,10 @@ function Tabs() {
 }
 
 export default function App() {
+  // Lote 1: carregamento da display Archivo Black (corpo segue a fonte do sistema).
+  const [fontsLoaded] = useFonts({
+    ArchivoBlack: require('./assets/fonts/ArchivoBlack-Regular.ttf'),
+  });
   const post = queryParam('post');
   const game = queryParam('game');
   const settings = queryParam('settings');
@@ -100,6 +105,7 @@ export default function App() {
       : settings === 'seasons'
         ? 'SeasonSettings'
         : 'Tabs';
+  if (!fontsLoaded) return null; // splash mínimo enquanto a fonte carrega
   return (
     <SafeAreaProvider>
       <AppProvider>
@@ -140,14 +146,15 @@ const styles = StyleSheet.create({
   tabWrap: { backgroundColor: 'transparent', position: 'relative' },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#121214',
+    backgroundColor: colors.surfaceBar,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     paddingTop: 7,
   },
   tabItem: { flex: 1, alignItems: 'center', gap: 2, minHeight: 52 },
+  // pill ativa já no token surface2 (§7 TabBar — refinamento visual completo é do lote 4)
   tabPill: { paddingHorizontal: 20, paddingVertical: 4, borderRadius: 999 },
-  tabPillActive: { backgroundColor: '#2c2c30' },
+  tabPillActive: { backgroundColor: colors.surface2 },
   tabLabel: { color: colors.faint, fontSize: 11.5, fontWeight: '600' },
   tabLabelActive: { color: colors.text },
 });

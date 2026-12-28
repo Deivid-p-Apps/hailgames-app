@@ -9,6 +9,8 @@ interface AppState {
   catalog: Catalog;
   loading: boolean;
   refreshing: boolean;
+  /** Flag de UI (§7): refresh() terminou sem chegar a 'rede'. Cold start offline não liga. */
+  refreshFailed: boolean;
   refresh: () => Promise<void>;
   favorites: Set<string>;
   toggleFavorite: (slug: string) => void;
@@ -31,6 +33,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [catalog, setCatalog] = useState<Catalog>(() => seedCatalog());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [seasonPref, setSeasonPrefState] = useState<SeasonPref>(() => {
     const q = queryParam('season');
@@ -82,7 +85,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      setCatalog(await loadCatalog(true));
+      const fresh = await loadCatalog(true);
+      setCatalog(fresh);
+      // loadCatalog nunca rejeita (cai para cache/seed em repository.ts):
+      // a falha só é observável pela fonte do resultado.
+      setRefreshFailed(fresh.source !== 'rede');
     } finally {
       setRefreshing(false);
     }
@@ -123,6 +130,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       catalog,
       loading,
       refreshing,
+      refreshFailed,
       refresh,
       favorites,
       toggleFavorite,
@@ -131,7 +139,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       particles,
       setParticles,
     }),
-    [catalog, loading, refreshing, refresh, favorites, toggleFavorite, seasonPref, setSeasonPref, particles, setParticles],
+    [catalog, loading, refreshing, refreshFailed, refresh, favorites, toggleFavorite, seasonPref, setSeasonPref, particles, setParticles],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
